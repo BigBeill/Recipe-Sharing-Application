@@ -24,7 +24,7 @@ export class AppErrorUnauthorized extends AppError {
 }
 
 export class AppErrorConflict extends AppError {
-   constructor(resource: string) {
-      super(`${ resource } has already been taken`, 409, 'CONFLICT');
+   constructor(description: string) {
+      super(description, 409, 'CONFLICT');
    }
 }

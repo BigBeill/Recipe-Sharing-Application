@@ -36,24 +36,24 @@ export const relationshipsController = new Elysia({ prefix: '/relationships' })
 
 
 
-   .post( '/deleteFriendship/:_id',
+   .post( '/deleteFriendship/:friendshipId',
       async ({ service, params }) => {
-         const { _id } = params;
-         await service.deleteFriendship(_id);
+         const { friendshipId } = params;
+         await service.deleteFriendship(friendshipId);
          return status(201);
       },
       {
-         params: t.Object({ _id: ValidatorCommonMongooseId }),
+         params: t.Object({ friendshipId: ValidatorCommonMongooseId }),
       }
    )
 
 
 
-   .post( '/processFriendRequest/:_id',
+   .post( '/processFriendRequest/:relationshipId',
       async ({ service, params, body, set }) => {
-         const{ _id } = params;
+         const{ relationshipId } = params;
          const { approve } = body;
-         const relationship = await service.processFriendRequest(_id, approve);
+         const relationship = await service.processFriendRequest(relationshipId, approve);
          set.status = 201;
          return relationship;
       },

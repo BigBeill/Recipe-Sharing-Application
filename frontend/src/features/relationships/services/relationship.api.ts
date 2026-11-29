@@ -18,7 +18,7 @@ export function createRelationshipApi(call: TypeApiCaller) {
          }),
       removeFriend: (relationshipId: string) => 
          call<TypeRelationship>({
-            url: `/relationships/removeFriend/${relationshipId}`,
+            url: `/relationships/deleteFriendship/${relationshipId}`,
             method: 'post',
          }),
       sendFriendRequest: (userId: string) =>

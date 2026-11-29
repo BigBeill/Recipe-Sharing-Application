@@ -12,7 +12,6 @@ export function createRelationshipService(api: TypeRelationshipApi) {
       },
 
       processFriendRequest: (relationshipId: string, payload: PayloadUserApiProcessFriendRequest) => {
-         console.log(payload);
          return api.processFriendRequest(relationshipId, payload);
       },
 

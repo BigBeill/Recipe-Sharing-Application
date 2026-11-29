@@ -29,8 +29,8 @@ export class RelationshipsService extends AccessControlled {
 
 
 
-   async deleteFriendship(_id: Types.ObjectId): Promise<void> {
-      await this.repository.deleteFriendship(_id);
+   async deleteFriendship(friendshipId: Types.ObjectId): Promise<void> {
+      await this.repository.deleteFriendship(friendshipId);
    }
 
 
@@ -63,28 +63,12 @@ export class RelationshipsService extends AccessControlled {
 
 
 
-   async processFriendRequest(_id: Types.ObjectId, approve: boolean): Promise<TypeRelationship | null> {
-      // get friendship from the database
-      const friendRequest = await this.repository.getFriendRequest(_id);
+   async processFriendRequest(relationshipId: Types.ObjectId, approve: boolean): Promise<TypeRelationship | null> {
 
-      // check if friendship can be approved
-      if (approve && friendRequest.receiverId.equals(this.authorization.clientId)) {
-         const friendship = await this.repository.createFriendship(friendRequest.senderId);
-         return {
-            _id: friendship._id,
-            ownerId: friendRequest.senderId,
-            targetId: this.authorization.requireClientId(),
-            type: "friend",
-         }
-      }
-
-      // check if friendship can be declined
-      else if (!approve && (friendRequest.receiverId.equals(this.authorization.clientId) || friendRequest.senderId.equals(this.authorization.clientId))) {
-         await this.repository.deleteFriendRequest(_id);
+      if (approve) { return await this.repository.createFriendship(relationshipId); }
+      else { 
+         await this.repository.deleteFriendRequest(relationshipId);
          return null;
       }
-
-      // whatever the client is attempting to do was not executable
-      else { throw new AppErrorUnauthorized(); }
    }
 }

@@ -10,7 +10,7 @@ import { LoadingProvider } from '@/shared/hooks/loadingContext';
 import { userService } from '@/features/users/services/user.service.client';
 import { useRouter } from 'next/navigation';
 import ReauthenticatePopup from '@/features/auth/view/components/ReauthenticateAction';
-import { useRef } from 'react';
+import { ReactNode, useRef } from 'react';
 import { TypeDataHandle } from '@/shared/domain/shared.types';
 
 type PartialRelationship = TypeRelationship | Omit<TypeRelationship, '_id' | 'type'>
@@ -24,24 +24,26 @@ export default function StrategyRelationshipInteraction({ relationship, updateRe
 }
 
 function renderStrategy(relationship: PartialRelationship, updateRelationship: (newRelationship: TypeRelationship | null) => void) {
-   if ('_id' in relationship) { return relationshipInteractionStrategies[relationship.type](relationship, updateRelationship); }
+   let ChosenStrategy: ({ relationship, updateRelationship }: { relationship: PartialRelationship, updateRelationship: (newRelationship: TypeRelationship | null) => void }) => ReactNode;
+   if ('_id' in relationship) { ChosenStrategy = relationshipInteractionStrategies[relationship.type]; }
    else {
-      if (relationship.ownerId === relationship.targetId) { return relationshipInteractionStrategies.self() }
-      else { return relationshipInteractionStrategies.NoRelationship(relationship, updateRelationship) }
+      if (relationship.ownerId === relationship.targetId) { ChosenStrategy = relationshipInteractionStrategies.self }
+      else { ChosenStrategy = relationshipInteractionStrategies.noRelationship }
    }
+   return <ChosenStrategy relationship={ relationship } updateRelationship={ updateRelationship } />
 }
 
 const relationshipInteractionStrategies = {
-   NoRelationship: NoRelationshipInteraction,
+   noRelationship: NoRelationshipInteraction,
    self: SelfInteraction,
    requestReceived: RequestReceivedInteraction,
    requestSent: RequestSentInteraction,
    friend: FriendInteraction,
 }
 
-function NoRelationshipInteraction(relationship: PartialRelationship, updateRelationship: (newRelationship: TypeRelationship | null) => void) {
+function NoRelationshipInteraction({ relationship, updateRelationship }: { relationship: PartialRelationship, updateRelationship: (newRelationship: TypeRelationship | null) => void }) {
    const friendRequestMutator = useServiceMutation(async () => { 
-      const newRelationship = await relationshipService.sendFriendRequest(relationship.ownerId); 
+      const newRelationship = await relationshipService.sendFriendRequest(relationship.ownerId);
       updateRelationship(newRelationship);
    });
    return (
@@ -51,7 +53,7 @@ function NoRelationshipInteraction(relationship: PartialRelationship, updateRela
    );
 }
 
-function SelfInteraction() {
+function SelfInteraction({ relationship, updateRelationship }: { relationship: PartialRelationship, updateRelationship: (newRelationship: TypeRelationship | null) => void }) {
    const router = useRouter();
    const reauthenticateRef = useRef<TypeDataHandle<boolean>>(null);
    const editContext = useEditContext();
@@ -75,7 +77,8 @@ function SelfInteraction() {
    }
 }
 
-function RequestSentInteraction(relationship: TypeRelationship, updateRelationship: (newRelationship: TypeRelationship | null) => void) {
+function RequestSentInteraction({ relationship, updateRelationship }: { relationship: PartialRelationship, updateRelationship: (newRelationship: TypeRelationship | null) => void }) {
+   if (!('_id' in relationship )) { throw new Error("relationship strategy picked invalid options") } // TODO: figure out how to make typescript work without this check
    const friendRequestMutator = useServiceMutation(async (approve: boolean) => { 
       const newRelationship = await relationshipService.processFriendRequest(relationship._id, { approve });
       updateRelationship(newRelationship);
@@ -88,7 +91,8 @@ function RequestSentInteraction(relationship: TypeRelationship, updateRelationsh
    );
 }
 
-function RequestReceivedInteraction(relationship: TypeRelationship, updateRelationship: (newRelationship: TypeRelationship | null) => void) {
+function RequestReceivedInteraction({ relationship, updateRelationship }: { relationship: PartialRelationship, updateRelationship: (newRelationship: TypeRelationship | null) => void }) {
+   if (!('_id' in relationship )) { throw new Error("relationship strategy picked invalid options") } // TODO: figure out how to make typescript work without this check
    const friendRequestMutator = useServiceMutation(async (approve: boolean) => { 
       const newRelationship = await relationshipService.processFriendRequest(relationship._id, { approve });
       updateRelationship(newRelationship);
@@ -100,10 +104,11 @@ function RequestReceivedInteraction(relationship: TypeRelationship, updateRelati
    );
 }
 
-function FriendInteraction(relationship: TypeRelationship, updateRelationship: (newRelationship: TypeRelationship | null) => void) {
+function FriendInteraction({ relationship, updateRelationship }: { relationship: PartialRelationship, updateRelationship: (newRelationship: TypeRelationship | null) => void }) {
+   if (!('_id' in relationship )) { throw new Error("relationship strategy picked invalid options") } // TODO: figure out how to make typescript work without this check
    const friendshipMutator = useServiceMutation(async () => { 
-      const newRelationship = await relationshipService.removeFriend(relationship._id);
-      updateRelationship(newRelationship);
+      await relationshipService.removeFriend(relationship._id);
+      updateRelationship(null);
    });
    return (
       <LoadingProvider value={ friendshipMutator.status === "loading" }>
