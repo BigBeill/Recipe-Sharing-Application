@@ -46,15 +46,15 @@ export const ingredientsController = new Elysia({ prefix: '/ingredients' })
 
 
 
-   .get( '/searchConversion/:_id',
+   .get( '/searchConversion/:food_id',
       async ({ params, query, service }) => {
-         const { _id: food_id } = params;
+         const { food_id } = params;
          const { skip = 0, limit = 32  } = query;
          const conversions = await service.searchConversion(food_id, { skip, limit });
          return status(200, conversions);
       },
       {
-         params: t.Object({ _id: ValidatorCommonPostgresId }),
+         params: t.Object({ food_id: ValidatorCommonPostgresId }),
          query: ValidatorIncomingIngredientsSearchConversionBody,
          response: ValidatorCommonPaginatedList(ValidatorCommonIngredientConversion),
       }
