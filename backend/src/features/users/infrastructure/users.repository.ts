@@ -27,6 +27,27 @@ export class UsersRepository extends AccessControlled {
 
 
 
+   async checkConflicts(potentialConflicts: { name?: string, email?: string }): Promise<string | null> {
+      const userWithConflict = await UserModel.findOne(
+         potentialConflicts,
+         { name: 1, email: 1 }
+      )
+      .select('+email')
+      .lean();
+
+      if(!userWithConflict) { return null; }
+      switch (true) {
+         case userWithConflict.email === potentialConflicts.email:
+            return 'email';
+         case userWithConflict.name === potentialConflicts.name:
+            return 'name';
+         default:
+            return null;
+  }
+   }
+
+
+
    async create(userDraft: TypeUserDraft): Promise<UserRecord> {
       const user = await UserModel.create(userDraft);
       const { passwordHash: _, email: __, __v, ...record } = user.toObject();
@@ -43,25 +64,23 @@ export class UsersRepository extends AccessControlled {
 
 
 
-   //! FUNCTION RETURNS CONFIDENTIAL INFORMATION THAT SHOULD NOT BE RETURNED TO THE FRONTEND (returned object contains email)
-   async searchUserExact({ name, email }: { name?: string, email?: string }): Promise<UserRecord[]> {
-      const conditions: any[] = [];
-
-      if (name) { conditions.push({ name }); }
-      if (email) { conditions.push({ email }); }
-
-      if (conditions.length === 0) { return []; }
-
-      const userList = await UserModel.find({ $or: conditions }).select('+email').lean();
-      return userList;
+   async getUser(userId: Types.ObjectId): Promise<UserRecord> {
+      return UserModel.findOne(
+         { _id: userId }
+      )
+      .lean<UserRecord>()
+      .orFail(() => { throw new AppErrorNotFound('user') });
    }
 
 
 
-   async getUser(_id: Types.ObjectId): Promise<UserRecord> {
-      const user = await UserModel.findOne({_id }).lean<UserRecord>();
-      if (!user) { throw new AppErrorNotFound(`friendship`); }
-      else { return user; }
+   @Protected
+   async getUserWithEmail(): Promise<UserRecord> {
+      return UserModel.findOne(
+         { _id: this.authorization.requireClientId() }
+      )
+      .lean<UserRecord>()
+      .orFail(() => { throw new AppErrorNotFound('user') });
    }
 
 
@@ -103,14 +122,17 @@ export class UsersRepository extends AccessControlled {
 
    @Protected
    async updatePassword(passwordHash: string): Promise<void> {
-      const result = await UserModel.updateOne({ _id: this.authorization.requireClientId() }, { $set: { passwordHash } });
-      if (result.matchedCount === 0) { throw new AppErrorNotFound(); }
+      await UserModel.updateOne(
+         { _id: this.authorization.requireClientId() }, 
+         { $set: { passwordHash } }
+      )
+      .orFail(() => { throw new AppErrorNotFound('user'); });
    }
 
 
 
    @Protected
-   async updateUser({ name, email, bio, imageReferenceId }: UpdateUserParams): Promise<UserRecord | null> {
+   async updateUser({ name, email, bio, imageReferenceId }: UpdateUserParams): Promise<UserRecord> {
       return UserModel.findByIdAndUpdate(
          this.authorization.requireClientId(),
          { $set: { 
@@ -121,6 +143,7 @@ export class UsersRepository extends AccessControlled {
          },
          { new: true }
       ).lean<UserRecord>()
+      .orFail(() => { throw new AppErrorNotFound('User'); });
    }
 
 

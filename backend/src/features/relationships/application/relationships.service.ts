@@ -51,14 +51,8 @@ export class RelationshipsService extends AccessControlled {
 
 
 
-   async sendFriendRequest(targetId: Types.ObjectId): Promise<TypeRelationship> {
-      const friendRequest = await this.repository.createFriendRequest(targetId);
-      return {
-         _id: friendRequest._id,
-         ownerId: targetId,
-         targetId: this.authorization.requireClientId(),
-         type: 'requestReceived',
-      }
+   async sendFriendRequest(targetUserId: Types.ObjectId): Promise<TypeRelationship> {
+      return await this.repository.createFriendRequest(targetUserId);
    }
 
 

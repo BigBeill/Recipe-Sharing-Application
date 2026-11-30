@@ -15,8 +15,8 @@ export const imagesController = new Elysia({ prefix: '/images' })
    .post('/upload',
       async ({ body, service }) => {
          const { file, location } = body;
-         const imageReference = await service.pushImage(location, file);
-         return status(201, imageReference)
+         const imageReference = await service.pushImage({ location, file });
+         return status(201, imageReference);
       },
       {
          body: ValidatorIncomingImagesUploadBody,

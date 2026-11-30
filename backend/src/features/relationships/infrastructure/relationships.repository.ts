@@ -23,8 +23,6 @@ export class RelationshipsRepository extends AccessControlled {
 
    @Protected
    async createFriendship(friendRequestId: Types.ObjectId): Promise<TypeRelationship> {
-      console.log("friendRequestId:", friendRequestId);
-      console.log("clientId:", this.authorization.clientId);
       const friendRequest = await FriendRequestModel.findOneAndDelete({ _id: friendRequestId, receiverId: this.authorization.requireClientId() }).lean();
       if(!friendRequest) { throw new AppErrorNotFound('friend request'); }
       return await this.findFriendship({ ownerId: this.authorization.requireClientId(), targetId: friendRequest.senderId }, { injectOnNull: true });

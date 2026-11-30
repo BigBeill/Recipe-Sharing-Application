@@ -148,7 +148,7 @@ export class RecipesService extends AccessControlled {
       const oldRecipeRecord = await this.repository.get(_id);
       const [nutrition, imageReference] = await Promise.all([
          (updateFields.ingredientList ? this.calculateNutrition({ ingredientList: updateFields.ingredientList }) : oldRecipeRecord.nutrition), // get the updated nutrition field
-         (updateFields.imageReference ? this.imagesService.update(oldRecipeRecord.imageReferenceId ?? undefined, updateFields.imageReference) : undefined) // replace the image saved in the bucket
+         (updateFields.imageReference ? this.imagesService.replace({ outdatedImageReferenceId: oldRecipeRecord.imageReferenceId ?? undefined, newImageReference: updateFields.imageReference }) : undefined) // replace the image saved in the bucket
       ]);
 
       const returnedRecord = await this.repository.update(_id, { ...updateFields, nutrition, imageReferenceId: imageReference?._id });

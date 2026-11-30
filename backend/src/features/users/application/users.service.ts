@@ -99,7 +99,9 @@ export class UsersService extends AccessControlled {
          (!includeRelationship ? undefined : this.relationshipService.findRelationship({ ownerId: _id, targetId: this.authorization.requireClientId() })),
       ]);
 
-      return { ...removeMongooseNoise(user), relationship };
+      const signedImageUrl = user.imageReferenceId ? await this.imagesService.getSignedURL(user.imageReferenceId) : undefined;
+
+      return { ...user, signedImageUrl, relationship };
    }
 
 
@@ -107,11 +109,8 @@ export class UsersService extends AccessControlled {
    async create(params: RegisterParams): Promise<TypeAuthResult> {
       const { name, email, password } = params;
 
-      const conflictingUserList = await this.repository.searchUserExact({ name, email });
-      if (conflictingUserList.length > 0) {
-         if ( conflictingUserList[0]?.name === name ) { throw new AppErrorConflict("username"); }
-         else { throw new AppErrorConflict("email"); }
-      }
+      const conflictingUserField = await this.repository.checkConflicts({ name, email });
+      if (conflictingUserField) { throw new AppErrorConflict(`${ conflictingUserField } is already being used by another user`); }
       
       const passwordHash = await hashPassword(password);
       const user = await this.repository.create({ name, email, passwordHash });
@@ -158,26 +157,33 @@ export class UsersService extends AccessControlled {
 
 
 
-   async update(params: UpdateAccountParams): Promise<TypeUser> {
-      const { name, email, bio, imageReference } = params;
+   @Protected
+   async update(newUser: UpdateAccountParams): Promise<TypeUser> {
 
-      const potentiallyConflictingUsers = await this.repository.searchUser({ name, email, searchExact: true });
-      const conflictingUsersList = potentiallyConflictingUsers.list.filter((user) => { return !user._id.equals(this.authorization.requireClientId()); })
-
-      if(conflictingUsersList.length > 0) { throw new AppErrorConflict("cant update users account"); }
-
-      // replace the image if one has been provided
-      if (imageReference) {
-         const outdatedUserRecord = await this.repository.getUser(this.authorization.requireClientId());
-         if (!outdatedUserRecord.imageReferenceId?.equals(imageReference._id)) {
-            if (outdatedUserRecord.imageReferenceId) { await this.imagesService.delete(outdatedUserRecord.imageReferenceId); }
-            await this.imagesService.claimImage(imageReference._id);
-         }
+      //* fetch the old user for reference
+      const outdatedUser = await this.repository.getUserWithEmail();
+ 
+      //* check for any conflicts with the new user
+      const changingUniqueUserFields = {
+         ...(outdatedUser.name !== newUser.name && { name: newUser.name }),
+         ...(outdatedUser.email !== newUser.email && { email: newUser.email }),
       }
 
-      const updatedUser = await this.repository.updateUser({ name, email, bio, imageReferenceId: imageReference?._id });
-      if (!updatedUser) { throw new AppErrorNotFound("user"); }
-      return removeMongooseNoise(updatedUser);
+      if (Object.keys(changingUniqueUserFields).length !== 0) {
+         const conflictingUserField = this.repository.checkConflicts(changingUniqueUserFields);
+         if (conflictingUserField) { throw new AppErrorConflict(`${ conflictingUserField } has already been taken`); }
+      }
+
+      let updatedImageReference = undefined;
+      //* replace the image if needed
+      if (newUser.imageReference) {
+         updatedImageReference = await this.imagesService.replace({
+            outdatedImageReferenceId: outdatedUser.imageReferenceId,
+            newImageReference: newUser.imageReference
+         });
+      }
+
+      return this.repository.updateUser({ ...newUser, imageReferenceId: updatedImageReference?._id  });
    }
 
 
