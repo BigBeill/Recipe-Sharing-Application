@@ -35,8 +35,6 @@ export default function SearchUserPage() {
          limit: (page === 1 ? groupSize : groupSize * 2)
       });
 
-      console.log("response:", response);
-
       let newComponents = []
       
       for (let i = 0; i < response.list.length; i += groupSize) {

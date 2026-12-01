@@ -20,8 +20,6 @@ export default function NotebookComponentListItems({ itemList, defaultListSize =
 
    const blankItems = defaultListSize - itemList.length;
 
-   console.log("itemList:", itemList)
-
    return (
       <div className={ styles.page }>
          <ul className={ styles.list } >
