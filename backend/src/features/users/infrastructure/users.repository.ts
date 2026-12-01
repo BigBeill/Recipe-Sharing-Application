@@ -78,6 +78,7 @@ export class UsersRepository extends AccessControlled {
    async delete(): Promise<void> {
       const deleteResponse = await UserModel.deleteOne({ _id: this.authorization.requireClientId() });
       if (deleteResponse.deletedCount === 0) { throw new AppErrorNotFound(); }
+      await ModelDeadUser.create({ _id: this.authorization.requireClientId() });
    }
 
 
@@ -123,7 +124,7 @@ export class UsersRepository extends AccessControlled {
       }
    }
 
-   
+
 
    async searchUser({ _id, name, email, skip, limit, searchExact = false }: SearchUserParams): Promise<TypePaginatedList<UserRecord>> {
       const resultList = await UserModel.aggregate<{

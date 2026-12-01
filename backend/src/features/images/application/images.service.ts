@@ -49,10 +49,10 @@ export class ImagesService extends AccessControlled {
 
    @Reauthenticate
    async deleteEverything(_reauthenticationProof: ReauthenticationProof) {
-      this.repository.deleteEverything();
+      await this.repository.deleteEverything();
    }
 
-   
+
 
    async getSignedURL(imageReferenceId: Types.ObjectId): Promise<string> {
       const imageRecord = await this.repository.get(imageReferenceId);

@@ -101,8 +101,8 @@ export const usersController = new Elysia({ prefix: '/users' })
       async ({ service, body, authorization, cookie: { accessToken, refreshToken } }) => {
          const { password } = body;
          const reauthenticationProof = await authorization.reauthenticate(password);
-         service.delete(reauthenticationProof);
-
+         await service.delete(reauthenticationProof);
+ 
          accessToken.remove();
          refreshToken.remove();
 

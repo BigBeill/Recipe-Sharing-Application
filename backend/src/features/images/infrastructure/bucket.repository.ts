@@ -38,7 +38,7 @@ export class BucketRepository {
    }
 
    async delete(key: string): Promise<void> {
-      bucketClient.file(key).delete();
+      await bucketClient.file(key).delete();
    }
 
    async sign(key: string): Promise<string> {

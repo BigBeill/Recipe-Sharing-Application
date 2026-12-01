@@ -90,7 +90,7 @@ export class UsersService extends AccessControlled {
       ])
 
       await this.repository.delete();
-      this.authenticationService.cleanSavedTokens(this.authorization.requireClientId());
+      await this.authenticationService.cleanSavedTokens(this.authorization.requireClientId());
    }
 
 

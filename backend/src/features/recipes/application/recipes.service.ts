@@ -77,7 +77,7 @@ export class RecipesService extends AccessControlled {
 
    @Reauthenticate
    async deleteEverything(_reauthenticationProof: ReauthenticationProof): Promise<void> {
-      this.repository.deleteEverything();
+      await this.repository.deleteEverything();
    }
 
 
