@@ -1,11 +1,17 @@
 import type { Types } from "mongoose";
 import { escapeRegex } from "../../../common/utils/filter";
-import { UserModel, type UserRecord } from "../../../externalResources/database/mongoose/schemas/user.schema";
+import { ModelDeadUser, UserModel, type UserRecord } from "../../../externalResources/database/mongoose/schemas/user.schema";
 import type { TypeUserDraft } from "../domain/users.types";
 import type { TypePaginatedList } from "../../../common/domain/types.common";
 import { Protected } from "../../authorization/decorators/Protected";
 import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
 import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
+import { FriendRequestModel } from "../../../externalResources/database/mongoose/schemas/friendRequest.schema";
+import { FriendshipModel } from "../../../externalResources/database/mongoose/schemas/friendship.schema";
+import { ModelImageReference } from "../../../externalResources/database/mongoose/schemas/imageReference.schema";
+import type { BucketRepository } from "../../images/infrastructure/bucket.repository";
+import type { AuthorizationService } from "../../authorization/authorization.service";
+import { ModelRecipe } from "../../../externalResources/database/mongoose/schemas/recipe.schema";
 
 interface SearchUserParams {
    _id?: Types.ObjectId,
@@ -24,6 +30,18 @@ interface UpdateUserParams {
 }
 
 export class UsersRepository extends AccessControlled {
+   private readonly bucket: BucketRepository;
+   
+   constructor({
+      authorizationService,
+      bucketRepository,
+   } : {
+      authorizationService: AuthorizationService,
+      bucketRepository: BucketRepository,
+   }) {
+      super({ authorizationService });
+      this.bucket = bucketRepository;
+   }
 
 
 
@@ -84,6 +102,28 @@ export class UsersRepository extends AccessControlled {
    }
 
 
+
+   async graveyardCleanup(TTL: number) {
+      const deadUserList = await ModelDeadUser.find({ createdAt: { $lt: new Date(Date.now() - TTL) } });
+
+      for (const deadUser of deadUserList) {
+         try {
+            await ModelRecipe.deleteMany({ ownerId: deadUser._id });
+            await ModelImageReference.updateMany({ owner: deadUser._id }, { status: 'deleting' });
+            const imageReferenceList = await ModelImageReference.find({ owner: deadUser._id, status: 'deleting' });
+            await Promise.all(imageReferenceList.map((imageReference) => this.bucket.delete(imageReference.key)));
+            await ModelImageReference.deleteMany({ owner: deadUser._id });
+            await FriendRequestModel.deleteMany({ $or: [{ senderId: deadUser._id }, { receiverId: deadUser._id }] });
+            await FriendshipModel.deleteMany({ friendIds: { $in: [deadUser._id] } });
+            await ModelDeadUser.deleteOne({ _id: deadUser._id });
+         }
+         catch (error) {
+            console.error(`graveyardCleanup: failed for ${deadUser._id}, will retry next sweep`, error);
+         }
+      }
+   }
+
+   
 
    async searchUser({ _id, name, email, skip, limit, searchExact = false }: SearchUserParams): Promise<TypePaginatedList<UserRecord>> {
       const resultList = await UserModel.aggregate<{

@@ -7,9 +7,10 @@ import type { ImagesService } from "../../images/application/images.service";
 import type { Types } from "mongoose";
 import type { RecordRecipe, RecordRecipeDraft } from "../../../externalResources/database/mongoose/schemas/recipe.schema";
 import type { TypePaginatedList } from "../../../common/domain/types.common";
-import type { AuthorizationService } from "../../authorization/authorization.service";
+import type { AuthorizationService, ReauthenticationProof } from "../../authorization/authorization.service";
 import { Protected } from "../../authorization/decorators/Protected";
 import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
+import { Reauthenticate } from "../../authorization/decorators/Reauthenticate";
 
 interface GetRecipeListParams { 
    title?: string,
@@ -74,16 +75,9 @@ export class RecipesService extends AccessControlled {
 
 
 
-   @Protected
-   async deleteMany(): Promise<void> {
-
-      // get all the recipes that need to be deleted
-      const recipes = await this.repository.search({ ownerIdList: [this.authorization.requireClientId()], visibilityList: ['public', 'personal', 'private'] });
-      // check for images associated with the recipes and then delete both the images and recipes
-      await Promise.all(recipes.list.map(async (recipe) => {
-         if (recipe.imageReferenceId) { await this.imagesService.delete(recipe.imageReferenceId); }
-         await this.repository.delete(recipe._id);
-      }));
+   @Reauthenticate
+   async deleteEverything(_reauthenticationProof: ReauthenticationProof): Promise<void> {
+      this.repository.deleteEverything();
    }
 
 

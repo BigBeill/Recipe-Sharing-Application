@@ -1,5 +1,5 @@
 import { type Types } from "mongoose";
-import type { TypeImageReference, TypeImageReferenceDraft } from "../domain/images.types";
+import type { TypeImageReference } from "../domain/images.types";
 import { ModelImageReference, type RecordImageReference } from "../../../externalResources/database/mongoose/schemas/imageReference.schema";
 import { Protected } from "../../authorization/decorators/Protected";
 import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
@@ -56,6 +56,16 @@ export class ImagesRepository extends AccessControlled {
          }
       )
       .orFail(() => { throw new AppErrorNotFound('imageReference'); });
+   }
+
+
+
+   @Protected 
+   async deleteEverything(): Promise<void> {
+      await ModelImageReference.updateMany({ owner: this.authorization.requireClientId() }, { status: 'deleting' });
+      const imageReferenceList = await ModelImageReference.find({ owner: this.authorization.requireClientId(), status: 'deleting' });
+      await Promise.all(imageReferenceList.map((imageReference) => this.bucket.delete(imageReference.key)));
+      await ModelImageReference.deleteMany({ owner: this.authorization.requireClientId() });
    }
 
 

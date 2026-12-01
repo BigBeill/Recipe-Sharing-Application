@@ -31,6 +31,14 @@ export class RelationshipsRepository extends AccessControlled {
 
 
    @Protected
+   async deleteEverything() {
+      await FriendRequestModel.deleteMany({ $or: [{ senderId: this.authorization.requireClientId() }, { receiverId: this.authorization.requireClientId() }] });
+      await FriendshipModel.deleteMany({ friendIds: { $in: [ this.authorization.requireClientId() ]} })
+   }
+
+
+
+   @Protected
    async deleteFriendRequest(_id: Types.ObjectId) {
       const deleteResponse = await FriendRequestModel.deleteOne({ _id, $or: [{ senderId: this.authorization.requireClientId() }, { receiverId: this.authorization.requireClientId() }] });
       if (deleteResponse.deletedCount === 0) { throw new AppErrorNotFound(); }

@@ -1,21 +1,21 @@
-import { Types } from "mongoose";
+import { Types, type DeleteResult } from "mongoose";
 import { escapeRegex } from "../../../common/utils/filter";
 import { ModelRecipe, type RecordRecipe, type RecordRecipeDraft } from "../../../externalResources/database/mongoose/schemas/recipe.schema";
 import type { TypePaginatedList } from "../../../common/domain/types.common";
 import { Protected } from "../../authorization/decorators/Protected";
 import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
-import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
+import { AppErrorNotFound, AppErrorUnauthorized } from "../../../global/departingData/errorClasses";
 
 
 
 interface SearchParams {
-   // ? main constraints
+   // ? recipe characteristics filters
    title?: string;
    ownerIdList?: Types.ObjectId[];
    ingredientIdList?: number[];
    visibilityList: ('public' | 'private' | 'personal')[];
 
-   // ? operationalConstraints
+   //? operational constraints
    skip?: number;
    limit?: number;
 }
@@ -34,10 +34,17 @@ export class RecipesRepository extends AccessControlled {
 
 
    @Protected
-   async delete(_id: Types.ObjectId): Promise<RecordRecipe> {
-      const recipeRecord = await ModelRecipe.findOneAndDelete({ _id, ownerId: this.authorization.requireClientId() });
+   async delete(recipeId: Types.ObjectId): Promise<RecordRecipe> {
+      const recipeRecord = await ModelRecipe.findOneAndDelete({ _id: recipeId, ownerId: this.authorization.requireClientId() });
       if (!recipeRecord) { throw new AppErrorNotFound('recipe'); }
       return recipeRecord;
+   }
+
+
+   
+   @Protected
+   async deleteEverything(): Promise<void> {
+      await ModelRecipe.deleteMany({ ownerId: this.authorization.requireClientId() });
    }
 
 
@@ -61,39 +68,38 @@ export class RecipesRepository extends AccessControlled {
 
 
 
-   async search(params: SearchParams): Promise<TypePaginatedList<RecordRecipe>> {
+   async search(parameters: SearchParams): Promise<TypePaginatedList<RecordRecipe>> {
+      const { title, ownerIdList, ingredientIdList, visibilityList, skip, limit } = parameters;
 
-      const { title, ownerIdList, ingredientIdList, visibilityList, skip, limit } = params;
-
-      // ? quick safety check to make sure this function is being used correctly (not effective authorization)
-      if (visibilityList.length === 0) { throw new Error('recipes.repository.search prop { visibilityList } was invalid'); }
-      if (visibilityList.includes('private') && !this.authorization.clientId) { throw new Error('recipes.repository.search prop { visibilityList } includes the value "private" however a valid { clientId } was not provided'); }
-      if (visibilityList.includes('personal') && !this.authorization.clientId) { throw new Error('recipes.repository.search prop { visibilityList } includes "personal" however a valid { clientId } was not provided'); }
-
-      const recipeAccessConditionList = [
+      const recipeAccessConstraintsList = [
          ...(visibilityList.includes('public') ? [{ visibility: 'public' }] : []),
-         ...(visibilityList.includes('private') ? [{ $or: [{ visibility: 'public' }, { visibility: 'private' }], ownerId: { $in: [...(await this.authorization.getFriendIdList()), ...(this.authorization.clientId ? [this.authorization.clientId] : [])].map(id => new Types.ObjectId(id)) } }] : []),
-         ...(visibilityList.includes('personal') ? [{ $or: [{ visibility: 'public'}, { visibility: 'private' }, {visibility: 'personal'}], ownerId: new Types.ObjectId(this.authorization.clientId) }] : []),
+         ...(visibilityList.includes('private') ? [{ visibility: 'private', ownerId: { $in: [...(await this.authorization.getFriendIdList()), this.authorization.requireClientId()] } }] : []),
+         ...(visibilityList.includes('personal') ? [{ visibility: 'personal', ownerId: this.authorization.requireClientId() }] : []),
       ]
 
+      const recipeRequiredConditions = {
+         $match: {
+            $or: recipeAccessConstraintsList,
+            ...(ownerIdList && { ownerId: { $in: ownerIdList } }),
+            ...(title && { title: { $regex: escapeRegex(title), $options: 'i' } }),
+            ...(ingredientIdList && { 'ingredientList._id': { $all: ingredientIdList } }),
+         }
+      }
+
+      const recordRangeConditions = {
+         $facet: {
+            itemList: [
+               { $skip: skip ?? 0 },
+               { $limit: limit ?? 128 },
+            ],
+            countList: [{ $count: 'count' }],
+         }
+      }
+
       const [result] = await ModelRecipe.aggregate([
-         {
-            $match: {
-               $or: recipeAccessConditionList,
-               ...(ingredientIdList?.length ? { 'ingredientList._id': { $all: ingredientIdList } } : {}),
-               ...(title && { title: { $regex: escapeRegex(title), $options: 'i' } }),
-            } 
-         },
+         recipeRequiredConditions,
          { $sort: { createdAt: -1, _id: -1 } },
-         {
-            $facet: {
-               itemList: [
-                  { $skip: skip ?? 0 },
-                  ...(limit ? [{ $limit: limit }] : []),
-               ],
-               countList: [{ $count: 'count' }],
-            },
-        },
+         recordRangeConditions,
       ]);
       
       return { list: result.itemList, count: result.countList[0]?.count ?? 0, firstItemIndex: skip ?? 0 };

@@ -1,17 +1,22 @@
 import type { ImagesRepository } from "../infrastructure/images.repository";
 import type { Types } from "mongoose";
 import type { TypeImageReference } from "../domain/images.types";
+import { Reauthenticate } from "../../authorization/decorators/Reauthenticate";
+import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
+import type { AuthorizationService, ReauthenticationProof } from "../../authorization/authorization.service";
 
 
-export class ImagesService {
+export class ImagesService extends AccessControlled {
    private readonly repository: ImagesRepository;
 
    constructor({
+      authorizationService,
       imagesRepository,
-
-   }: { 
+   }: {
+      authorizationService: AuthorizationService,
       imagesRepository: ImagesRepository, 
    }) {
+      super({ authorizationService });
       this.repository = imagesRepository;
    }
 
@@ -38,6 +43,13 @@ export class ImagesService {
    async delete(imageReferenceId: Types.ObjectId): Promise<void> {
       const imageRecord = await this.repository.prepareForDeletion(imageReferenceId);
       await this.repository.delete(imageRecord);
+   }
+
+
+
+   @Reauthenticate
+   async deleteEverything(_reauthenticationProof: ReauthenticationProof) {
+      this.repository.deleteEverything();
    }
 
    

@@ -78,17 +78,19 @@ export class UsersService extends AccessControlled {
 
 
 
+   @Protected
    @Reauthenticate
-   async delete(_reauthenticationProof: ReauthenticationProof): Promise<void> {
+   async delete(reauthenticationProof: ReauthenticationProof): Promise<void> {
 
-      // delete any recipes associated with the account
-      await this.recipesService.deleteMany();
-
-      // delete users avatar image
-      const user = await this.repository.getUser(this.authorization.requireClientId());
-      if (user.imageReferenceId) { await this.imagesService.delete(user.imageReferenceId); }
+      //* delete any resources associated with the account
+      await Promise.all([
+         this.recipesService.deleteEverything(reauthenticationProof),
+         this.imagesService.deleteEverything(reauthenticationProof),
+         this.relationshipService.deleteEverything(reauthenticationProof),
+      ])
 
       await this.repository.delete();
+      this.authenticationService.cleanSavedTokens(this.authorization.requireClientId());
    }
 
 
@@ -118,6 +120,12 @@ export class UsersService extends AccessControlled {
       const refreshExpiresAt = new Date(Date.now() + (60 * 60 * 24 * 1000)) // 1 day in milliseconds
 
       return this.authenticationService.buildAuthResult(user._id, { expiresAt: refreshExpiresAt });
+   }
+
+
+
+   async graveyardCleanup(TTL: number): Promise<void> {
+      this.repository.graveyardCleanup(TTL);
    }
 
 

@@ -2,7 +2,8 @@ import type { Types } from "mongoose";
 import type { RelationshipsRepository } from "../infrastructure/relationships.repository";
 import type { TypeRelationship } from "../domain/relationships.types";
 import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
-import type { AuthorizationService } from "../../authorization/authorization.service";
+import type { AuthorizationService, ReauthenticationProof } from "../../authorization/authorization.service";
+import { Reauthenticate } from "../../authorization/decorators/Reauthenticate";
 
 
 
@@ -24,6 +25,13 @@ export class RelationshipsService extends AccessControlled {
    }) {
       super({ authorizationService });
       this.repository = relationshipsRepository;
+   }
+
+
+
+   @Reauthenticate
+   async deleteEverything(_reauthenticationProof: ReauthenticationProof) {
+      await this.repository.deleteEverything();
    }
 
 
