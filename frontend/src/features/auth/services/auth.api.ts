@@ -43,21 +43,21 @@ export function createAuthApi(call: TypeApiCaller) {
 
       register: (body: PayloadAuthApiRegister): Promise<string> =>
          call({
-            url: "/auth/register",
+            url: "/users/register",
             method: "POST",
             body,
          }),
 
       requestPasswordReset: (body: PayloadAuthApiRequestPasswordReset): Promise<void> =>
          call({
-            url: "/auth/requestPasswordReset",
+            url: "/password/reset/request",
             method: "POST",
             body,
          }),
 
       resetPassword: (body: PayloadAuthApiResetPassword): Promise<void> =>
          call({
-            url: "/auth/resetPassword",
+            url: "/password/reset/confirm",
             method: "POST",
             body,
          }),

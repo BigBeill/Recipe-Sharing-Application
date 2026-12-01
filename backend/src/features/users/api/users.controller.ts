@@ -1,51 +1,77 @@
 import Elysia, { status, t } from "elysia";
-import { authenticateMiddleware, authorizeMiddleware } from "../../auth/auth.middleware";
-import { GetValidator } from "./validators/get.validator";
-import { SearchValidator } from "./validators/search.validator";
-import { usersService } from "../../../container";
-import { UpdateValidator } from "./validators/update.validator";
-import { ProcessFriendRequestValidator } from "./validators/processFriendRequest.validator";
-import { IdParamsValidator } from "../../../common/api/validators/id.validator";
-import { DepartingUserValidator } from "../../../global/departingData/validators/departingUserValidator";
-import { DepartingPaginatedList } from "../../../global/departingData/validators/departingPaginatedList";
-import { DepartingRelationshipValidator } from "../../../global/departingData/validators/departingRelationshipValidator";
-
-const service = usersService
+import { authenticateMiddleware } from "../../authentication/authentication.middleware";
+import { ValidatorIncomingUsersGetBody } from "./validators/get.validator";
+import { ValidatorCommonMongooseId } from "../../../common/domain/validators/mongooseId.validator";
+import { ValidatorCommonUser, ValidatorCommonUserDraft } from "../domain/validators/user.validator";
+import { ValidatorIncomingUsersSearchBody } from "./validators/search.validator";
+import { ValidatorCommonPaginatedList } from "../../../common/domain/validators/pagination.validator";
+import type { UsersService } from "../application/users.service";
+import { authorizeMiddleware } from "../../authorization/authorization.middleware";
+import { ValidatorIncomingAuthRegisterBody } from "./validators/register.validator";
+import { ValidatorIncomingAuthChangePasswordBody } from "./validators/changePassword.validator";
 
 export const usersController = new Elysia({ prefix: '/users' })
-
-
-
-   //* Routes past this point use but do not require an accessToken
    .use(authenticateMiddleware)
+   .derive(({ scope }) => ({
+      service: scope.resolve<UsersService>("usersService")
+   }))
 
 
 
    .get( '/get/:_id',
-      async ({ params, query, authId }) => {
+      async ({ params, query, service }) => {
          const { _id } = params;
          const { includeRelationship = false } = query;
-         const user = await service.getUser(_id, { authId, includeRelationship });
+         const user = await service.get(_id, { includeRelationship });
          return status(200, user);
       },
       {
-         params: IdParamsValidator,
-         query: GetValidator,
-         response: DepartingUserValidator,
+         params: t.Object({ _id: ValidatorCommonMongooseId }),
+         query: ValidatorIncomingUsersGetBody,
+         response: { 200: ValidatorCommonUser },
+      }
+   )
+
+
+
+   .post( '/register',
+      async ({ body, cookie: { accessToken, refreshToken }, service }) => {
+         const { name, email, password } = body;
+
+         const authResult = await service.create({ name, email, password });
+
+         // * set cookies
+         accessToken.set({
+            value: authResult.tokens.accessToken,
+            maxAge: 60 * 15 // 15 minutes in seconds
+         });
+         refreshToken.set({
+            value: authResult.tokens.refreshToken,
+         });
+
+         return status(200, authResult.userId);
+      },
+      {
+         body: ValidatorIncomingAuthRegisterBody,
+         cookie: t.Object({
+            accessToken: t.Optional(t.String()),
+            refreshToken: t.Optional(t.String()),
+         }),
+         response: ValidatorCommonMongooseId,
       }
    )
 
 
 
    .get( '/search',
-      async ({ authId, query }) => {
+      async ({ service, query }) => {
          const { _id, name, skip = 0, limit = 32, includeRelationship } = query;
-         const users = await service.searchUsers({ authId, _id, name, skip, limit, includeRelationship });
+         const users = await service.searchUsers({ _id, name, skip, limit, includeRelationship });
          return status(200, users);
       },
       {
-         query: SearchValidator,
-         response: DepartingPaginatedList(DepartingUserValidator)
+         query: ValidatorIncomingUsersSearchBody,
+         response: ValidatorCommonPaginatedList(ValidatorCommonUser),
       }
 
    )
@@ -57,75 +83,50 @@ export const usersController = new Elysia({ prefix: '/users' })
 
 
 
-   .get( '/defineRelationship/:_id',
-      async ({ params, authId }) => {
-         const { _id } = params
-         const definedRelationship = await service.findRelationship({ ownerId: authId, targetId: _id });
-         if (definedRelationship) { return status(200, definedRelationship); }
-         else { return status(204, undefined); }
-      },
-      {
-         params: IdParamsValidator,
-         response: { 
-            200: DepartingRelationshipValidator,
-            204: t.Void()
-         }
-      }
-   )
-
-
-
-   .post( '/deleteFriendship/:_id',
-      async ({ authId, params }) => {
-         const { _id } = params;
-         await service.deleteFriendship(_id, { authId });
+   .post( '/changePassword',
+      async ({ body, service, authorization }) => {
+         const { oldPassword, newPassword } = body;
+         const reauthenticationProof = await authorization.reauthenticate(oldPassword);
+         await service.changePassword(reauthenticationProof, newPassword);
          return status(201);
       },
       {
-         params: IdParamsValidator,
+         body: ValidatorIncomingAuthChangePasswordBody,
       }
    )
 
 
 
-   .post( '/processFriendRequest/:_id/:response',
-      async ({ authId, params }) => {
-         const{ _id, response } = params;
-         const relationship = await service.processFriendRequest(_id, response, { authId });
-         return status(201, relationship);
+   .post('/delete',
+      async ({ service, body, authorization, cookie: { accessToken, refreshToken } }) => {
+         const { password } = body;
+         const reauthenticationProof = await authorization.reauthenticate(password);
+         service.delete(reauthenticationProof);
+
+         accessToken.remove();
+         refreshToken.remove();
+
+         return status(204);
       },
       {
-         params: ProcessFriendRequestValidator,
-         response: { 201: t.Union([DepartingRelationshipValidator, t.Void()]) }
+         body: t.Object({ password: t.String() }),
+         cookie: t.Object({
+            accessToken: t.Optional(t.String()),
+            refreshToken: t.String(),
+         })
       }
    )
 
 
 
-   .post( '/sendFriendRequest/:_id',
-      async ({ authId, params }) => {
-         const { _id } = params;
-         const friendRequest = await service.sendFriendRequest(_id, { authId });
-         return status(200, friendRequest);
-      },
-      {
-         params: IdParamsValidator,
-         response: DepartingRelationshipValidator,
-      }
-   )
-
-
-
-   .put( '/update/:_id',
-      async ({ authId, body, params }) => {
-         const { _id } = params;
-         const { name, email, bio, imageReference } = body;
-         const response = await service.update({ _id, name, email, bio, imageReference, authId });
+   .put( '/update',
+      async ({ service, body }) => {
+         const { name, bio, imageReference } = body;
+         const response = await service.update({ name, bio, imageReference });
          return status(201, response);
       },
       {
-         params: IdParamsValidator,
-         body: UpdateValidator,
-         response: { 201: DepartingUserValidator }
+         body: t.Partial(ValidatorCommonUserDraft),
+         response: { 201: ValidatorCommonUser }
       }
    )

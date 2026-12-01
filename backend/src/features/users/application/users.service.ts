@@ -1,26 +1,28 @@
-import type { PaginatedListType } from "../../../common/api/apiResponse.types";
 import removeMongooseNoise from "../../../common/utils/removeMongooseNoise";
-import type { AuthService } from "../../auth/application/auth.service";
 import type { RecipesService } from "../../recipes/application/recipes.service";
-import type { AuthIdParam } from "../../../common/api/authIdParam";
 import type { UsersRepository } from "../infrastructure/users.repository";
-import { ConflictError, NotFoundError, UnauthorizedError } from "../../../global/departingData/errorClasses";
 import type { ImagesService } from "../../images/application/images.service";
-import type { TypeRelationship, TypeUser } from "../domain/users.types";
+import type { TypeUser } from "../domain/users.types";
 import type { Types } from "mongoose";
 import type { TypeImageReference } from "../../images/domain/images.types";
+import type { TypePaginatedList } from "../../../common/domain/types.common";
+import { Reauthenticate } from "../../authorization/decorators/Reauthenticate";
+import type { AuthorizationService, ReauthenticationProof } from "../../authorization/authorization.service";
+import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
+import type { RelationshipsService } from "../../relationships/application/relationships.service";
+import { hashPassword } from "../../../common/utils/password";
+import type { AuthenticationService } from "../../authentication/application/authentication.service";
+import type { TypeAuthResult } from "../../authentication/domain/auth.types";
+import { Protected } from "../../authorization/decorators/Protected";
+import { AppErrorConflict, AppErrorNotFound, AppErrorUnauthorized } from "../../../global/departingData/errorClasses";
 
-interface DefinedRelationshipParams {
-   ownerId: Types.ObjectId;
-   targetId: Types.ObjectId;
-}
 
-interface GetUserParams extends AuthIdParam{
+
+interface GetUserParams {
    includeRelationship?: boolean;
 }
 
 interface SearchUsersParams {
-   authId?: Types.ObjectId,
    _id?: Types.ObjectId,
    name?: string,
    includeRelationship?: boolean,
@@ -29,185 +31,155 @@ interface SearchUsersParams {
 }
 
 interface UpdateAccountParams {
-   _id: Types.ObjectId;
    name?: string;
    email?: string;
    bio?: string;
    imageReference?: TypeImageReference;
-   authId: Types.ObjectId;
 }
 
-export class UsersService {
+interface RegisterParams {
+   name: string, 
+   email: string, 
+   password: string,
+}
+
+
+
+export class UsersService extends AccessControlled {
    private readonly repository: UsersRepository;
-   private readonly authService: AuthService;
    private readonly recipesService: RecipesService;
    private readonly imagesService: ImagesService;
+   private readonly relationshipService: RelationshipsService;
+   private readonly authenticationService: AuthenticationService;
 
-   constructor({ usersRepository, authService, recipesService, imagesService }: { 
+   constructor({ authorizationService, usersRepository, recipesService, imagesService, relationshipsService, authenticationService }: { 
+      authorizationService: AuthorizationService,
       usersRepository: UsersRepository, 
-      authService: AuthService, 
       recipesService: RecipesService, 
-      imagesService: ImagesService 
+      imagesService: ImagesService,
+      relationshipsService: RelationshipsService,
+      authenticationService: AuthenticationService,
    }) {
+      super({ authorizationService });
       this.repository = usersRepository;
-      this.authService = authService;
       this.recipesService = recipesService;
       this.imagesService = imagesService;
+      this.relationshipService = relationshipsService;
+      this.authenticationService = authenticationService;  
    }
 
 
 
-   async deleteAccount(password: string, { authId }: AuthIdParam): Promise<boolean> {
-      if (!authId) { throw new UnauthorizedError(); }
+   @Reauthenticate
+   async changePassword(_reauthenticationProof: ReauthenticationProof, newPassword: string ): Promise<void> {
+      const passwordHash = await hashPassword(newPassword);
+      await this.repository.updatePassword(passwordHash);
+   }
 
-      // make sure the client know the password of the signed in account
-      const validPassword = await this.authService.verifyPassword(authId, password);
-      if (!validPassword) { throw new UnauthorizedError('Invalid Credentials'); }
+
+
+   @Reauthenticate
+   async delete(_reauthenticationProof: ReauthenticationProof): Promise<void> {
 
       // delete any recipes associated with the account
-      await this.recipesService.deleteMany(authId, { authId });
+      await this.recipesService.deleteMany();
 
       // delete users avatar image
-      const user = await this.repository.getUser(authId);
+      const user = await this.repository.getUser(this.authorization.requireClientId());
       if (user.imageReferenceId) { await this.imagesService.delete(user.imageReferenceId); }
 
-      await this.repository.deleteUser(authId);
-      return true;
+      await this.repository.delete();
    }
 
 
 
-   async deleteFriendship(_id: Types.ObjectId, { authId }: AuthIdParam): Promise<boolean> {
-      if (!authId) { throw new UnauthorizedError(); }
-
-      const friendship = await this.repository.getFriendship(_id);
-      if (!friendship || !friendship.friendIds.some((_id) => _id.equals(authId))) { throw new UnauthorizedError('Invalid Credentials'); }
-
-      await this.repository.deleteFriendship(_id);
-      return true;
-   }
-
-
-
-   async findRelationship(params: DefinedRelationshipParams): Promise<TypeRelationship | null> {
-      const { ownerId, targetId } = params;
-
-      if (ownerId.equals(targetId)) { return null; }
-      return await this.repository.findRelationship({ ownerId, targetId });
-   }
-
-
-
-   async getFriendIdList(userId: Types.ObjectId) {
-      const friendshipList = await this.repository.searchFriendship(userId);
-      
-      // filter out the userId from each friendship and return an array of Ids
-      return friendshipList.flatMap((friendship) => { return friendship.friendIds.filter((id) => !id.equals(userId)) });
-   }
-
-
-
-   async getUser(_id: Types.ObjectId, {authId, includeRelationship}: GetUserParams): Promise<TypeUser> {
-      if(includeRelationship && !authId) { throw new UnauthorizedError(); }
-
+   async get(_id: Types.ObjectId, { includeRelationship }: GetUserParams): Promise<TypeUser> {
       const [user, relationship] = await Promise.all([
          this.repository.getUser(_id),
-         (includeRelationship ? this.findRelationship({ ownerId: _id, targetId: authId! }) : null),
+         (!includeRelationship ? undefined : this.relationshipService.findRelationship({ ownerId: _id, targetId: this.authorization.requireClientId() })),
       ]);
-      return { ...removeMongooseNoise(user), ...(relationship != null && { relationship }) };
+
+      const signedImageUrl = user.imageReferenceId ? await this.imagesService.getSignedURL(user.imageReferenceId) : undefined;
+
+      return { ...user, signedImageUrl, relationship };
    }
 
 
 
-   async sendFriendRequest(targetId: Types.ObjectId, { authId }: AuthIdParam): Promise<TypeRelationship> {
-      if(!authId) { throw new UnauthorizedError(); }
+   async create(params: RegisterParams): Promise<TypeAuthResult> {
+      const { name, email, password } = params;
 
-      const friendRequest = await this.repository.createFriendRequest(authId, targetId)
-      return {
-         _id: friendRequest._id,
-         ownerId: targetId,
-         targetId: authId,
-         type: 'requestReceived',
-      }
+      const conflictingUserField = await this.repository.checkConflicts({ name, email });
+      if (conflictingUserField) { throw new AppErrorConflict(`${ conflictingUserField } is already being used by another user`); }
+      
+      const passwordHash = await hashPassword(password);
+      const user = await this.repository.create({ name, email, passwordHash });
+
+      const refreshExpiresAt = new Date(Date.now() + (60 * 60 * 24 * 1000)) // 1 day in milliseconds
+
+      return this.authenticationService.buildAuthResult(user._id, { expiresAt: refreshExpiresAt });
    }
 
 
 
-   async processFriendRequest(_id: Types.ObjectId, approve: boolean, { authId }: AuthIdParam): Promise<TypeRelationship | null> {
-      if(!authId) { throw new UnauthorizedError(); }
+   async searchUsers(params: SearchUsersParams): Promise<TypePaginatedList<TypeUser>> {
+      const { _id, name, skip, limit, includeRelationship } = params;
+      if (includeRelationship && !this.authorization.clientId) { throw new AppErrorUnauthorized(); }
 
-      // get friendship from the database
-      const friendRequest = await this.repository.getFriendRequest(_id);
+      const users = await this.repository.searchUser({ _id, name, skip, limit });
+      
+      const populatedList = await Promise.all (users.list.map(async (user): Promise<TypeUser> => {
+         const [signedImageUrl, relationship] = await Promise.all([
+            user.imageReferenceId ? this.imagesService.getSignedURL(user.imageReferenceId) : undefined,
+            includeRelationship ? this.relationshipService.findRelationship({ ownerId: user._id }) : undefined,
+         ])
+         return { ...user, signedImageUrl, relationship };
+      }));
 
-      // check if friendship can be approved
-      if (approve && friendRequest.receiverId.equals(authId)) {
-         await this.repository.deleteFriendRequest(_id);
-         const friendship = await this.repository.createFriendship([ friendRequest.senderId.toString(), friendRequest.receiverId.toString() ]);
-         return {
-            _id: friendship._id,
-            ownerId: friendRequest.senderId,
-            targetId: authId,
-            type: "friend",
-         }
-      }
-
-      // check if friendship can be declined
-      else if (!approve && (friendRequest.receiverId.equals(authId) || friendRequest.senderId.equals(authId))) {
-         await this.repository.deleteFriendRequest(_id);
-         return null;
-      }
-
-      // whatever the client is attempting to do was not executable
-      else { throw new UnauthorizedError('Invalid credentials'); }
+      return { ...users, list: populatedList };
    }
 
 
 
-   async searchUsers(params: SearchUsersParams): Promise<PaginatedListType<TypeUser>> {
-      const { authId, _id, name, skip, limit, includeRelationship } = params;
-      if (includeRelationship && !authId) { throw new UnauthorizedError('Include relationship flag cannot be set to true without a valid session'); }
+   @Protected
+   async resetPassword(password: string): Promise<void> {
 
-      const users = removeMongooseNoise(await this.repository.searchUser({ _id, name, skip, limit }));
-      if (!includeRelationship) { return users; }
-      else {
-         const list = await Promise.all(users.list.map(async (user) => {
-            const relationship = await this.findRelationship({ ownerId: user._id, targetId: authId! });
-            return {
-               ...user,
-               relationship
-            }
-         }));
-         return {
-            ...users,
-            list,
-         }
-      }
+      // hash the new password and remove any old instances of password reset requests
+      await Promise.all([
+         this.repository.updatePassword(await hashPassword(password)),
+         this.authenticationService.cleanSavedTokens(this.authorization.requireClientId()),
+      ]);
    }
 
 
 
-   async update(params: UpdateAccountParams): Promise<TypeUser> {
-      const { _id, name, email, bio, imageReference, authId } = params;
+   @Protected
+   async update(newUser: UpdateAccountParams): Promise<TypeUser> {
 
-      if (!_id.equals(authId)) { throw new UnauthorizedError("Authenticated user does not have write access to this user"); }
-
-      const potentiallyConflictingUsers = await this.repository.searchUser({ name, email, searchExact: true });
-      const conflictingUsersList = potentiallyConflictingUsers.list.filter((user) => { return !user._id.equals(_id); })
-
-      if(conflictingUsersList.length > 0) { throw new ConflictError("cant update users account"); }
-
-      // replace the image if one has been provided
-      if (imageReference) {
-         const outdatedUserRecord = await this.repository.getUser(authId);
-         if (!outdatedUserRecord.imageReferenceId?.equals(imageReference._id)) {
-            if (outdatedUserRecord.imageReferenceId) { await this.imagesService.delete(outdatedUserRecord.imageReferenceId); }
-            await this.imagesService.claimImage(imageReference._id, { authId });
-         }
+      //* fetch the old user for reference
+      const outdatedUser = await this.repository.getUserWithEmail();
+ 
+      //* check for any conflicts with the new user
+      const changingUniqueUserFields = {
+         ...(outdatedUser.name !== newUser.name && { name: newUser.name }),
+         ...(outdatedUser.email !== newUser.email && { email: newUser.email }),
       }
 
-      const updatedUser = await this.repository.updateUser(authId, { name, email, bio, imageReferenceId: imageReference?._id });
-      if (!updatedUser) { throw new NotFoundError("user not updated"); }
-      return removeMongooseNoise(updatedUser);
+      if (Object.keys(changingUniqueUserFields).length !== 0) {
+         const conflictingUserField = this.repository.checkConflicts(changingUniqueUserFields);
+         if (conflictingUserField) { throw new AppErrorConflict(`${ conflictingUserField } has already been taken`); }
+      }
+
+      let updatedImageReference = undefined;
+      //* replace the image if needed
+      if (newUser.imageReference) {
+         updatedImageReference = await this.imagesService.replace({
+            outdatedImageReferenceId: outdatedUser.imageReferenceId,
+            newImageReference: newUser.imageReference
+         });
+      }
+
+      return this.repository.updateUser({ ...newUser, imageReferenceId: updatedImageReference?._id  });
    }
 
 

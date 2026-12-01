@@ -1,11 +1,11 @@
 import type { Types } from "mongoose";
-import type { PaginatedListType } from "../../../common/api/apiResponse.types";
 import { escapeRegex } from "../../../common/utils/filter";
-import { FriendRequestModel, type FriendRequestRecord } from "../../../externalResources/database/mongoose/schemas/friendRequest.schema";
-import { FriendshipModel, type FriendshipRecord } from "../../../externalResources/database/mongoose/schemas/friendship.schema";
 import { UserModel, type UserRecord } from "../../../externalResources/database/mongoose/schemas/user.schema";
-import type { TypeRelationship } from "../domain/users.types";
-import { NotFoundError } from "elysia";
+import type { TypeUserDraft } from "../domain/users.types";
+import type { TypePaginatedList } from "../../../common/domain/types.common";
+import { Protected } from "../../authorization/decorators/Protected";
+import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
+import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
 
 interface SearchUserParams {
    _id?: Types.ObjectId,
@@ -23,100 +23,69 @@ interface UpdateUserParams {
    imageReferenceId?: Types.ObjectId,
 }
 
-export class UsersRepository {
+export class UsersRepository extends AccessControlled {
 
-   async createFriendRequest(userId: Types.ObjectId, targetId: Types.ObjectId): Promise<FriendRequestRecord> {
-      const friendRequest = await FriendRequestModel.create({ senderId: userId, receiverId: targetId });
-      return friendRequest.toObject();
+
+
+   async checkConflicts(potentialConflicts: { name?: string, email?: string }): Promise<string | null> {
+      const userWithConflict = await UserModel.findOne(
+         potentialConflicts,
+         { name: 1, email: 1 }
+      )
+      .select('+email')
+      .lean();
+
+      if(!userWithConflict) { return null; }
+      switch (true) {
+         case userWithConflict.email === potentialConflicts.email:
+            return 'email';
+         case userWithConflict.name === potentialConflicts.name:
+            return 'name';
+         default:
+            return null;
+  }
    }
 
 
 
-   async createFriendship(friendIds: [string, string]): Promise<FriendshipRecord> {
-      const friendship = await FriendshipModel.create({ friendIds });
-      return friendship.toObject();
+   async create(userDraft: TypeUserDraft): Promise<UserRecord> {
+      const user = await UserModel.create(userDraft);
+      const { passwordHash: _, email: __, __v, ...record } = user.toObject();
+      return record;
    }
 
 
 
-   async deleteFriendRequest(_id: Types.ObjectId) {
-      await FriendRequestModel.deleteOne({ _id });
+   @Protected
+   async delete(): Promise<void> {
+      const deleteResponse = await UserModel.deleteOne({ _id: this.authorization.requireClientId() });
+      if (deleteResponse.deletedCount === 0) { throw new AppErrorNotFound(); }
    }
 
 
 
-   async deleteFriendship(_id: Types.ObjectId) {
-      await FriendshipModel.deleteOne({ _id });
+   async getUser(userId: Types.ObjectId): Promise<UserRecord> {
+      return UserModel.findOne(
+         { _id: userId }
+      )
+      .lean<UserRecord>()
+      .orFail(() => { throw new AppErrorNotFound('user') });
    }
 
 
 
-   async deleteUser(_id: Types.ObjectId): Promise<void> {
-      await UserModel.deleteOne({ _id });
+   @Protected
+   async getUserWithEmail(): Promise<UserRecord> {
+      return UserModel.findOne(
+         { _id: this.authorization.requireClientId() }
+      )
+      .lean<UserRecord>()
+      .orFail(() => { throw new AppErrorNotFound('user') });
    }
 
 
 
-   async findRelationship(params: { ownerId: Types.ObjectId, targetId: Types.ObjectId, skipRequests?: boolean, skipFriendships?: boolean }): Promise<TypeRelationship | null> {
-      const { ownerId, targetId, skipRequests = false, skipFriendships = false } = params;
-
-      if (!skipRequests) {
-         const friendRequestRecord = await FriendRequestModel.findOne({
-            $or: [
-               { senderId: ownerId, receiverId: targetId },
-               { senderId: targetId, receiverId: ownerId },
-            ],
-         }).lean();
-
-         if (friendRequestRecord !== null) {
-            if (ownerId.equals(friendRequestRecord.senderId)) { return { _id: friendRequestRecord._id, ownerId, targetId, type: "requestSent" } }
-            else { return { _id: friendRequestRecord._id, ownerId, targetId, type: "requestReceived" } } 
-         }
-      }
-
-      if (!skipFriendships) {
-         const friendship = await FriendshipModel.findOne({ friendIds: { $all: [ownerId, targetId] } }).lean();
-         if (friendship != null) { return { _id: friendship._id, targetId, ownerId, type: 'friend' } }
-      }
-
-      return null;
-   }
-
-
-
-   async getFriendRequest(_id: Types.ObjectId): Promise<FriendRequestRecord> {
-      const friendRequestRecord = await FriendRequestModel.findOne({ _id }).lean();
-      if (!friendRequestRecord) { throw new NotFoundError(`Database could not find friend request with _id: ${ _id }`); }
-      else { return friendRequestRecord; }
-   }
-
-
-
-   async getFriendship(_id: Types.ObjectId): Promise<FriendshipRecord> {
-      const friendshipRecord = await FriendshipModel.findOne({ _id }).lean();
-      if (!friendshipRecord) { throw new NotFoundError(`Database could not find friendship with _id: ${ _id }`) }
-      else { return friendshipRecord; }
-   }
-
-
-
-   async getUser(_id: Types.ObjectId): Promise<UserRecord> {
-      const user = await UserModel.findOne({_id }).lean<UserRecord>();
-      if (!user) { throw new NotFoundError(`Database could not find user is _id: ${ _id } `); }
-      else { return user; }
-   }
-
-
-
-   async searchFriendship(userId: Types.ObjectId): Promise<FriendshipRecord[]> {
-      return FriendshipModel.find({ 
-         friendIds: { $in: [ userId ]}, 
-      }).lean<FriendshipRecord[]>();
-   }
-
-
-
-   async searchUser({ _id, name, email, skip, limit, searchExact = false }: SearchUserParams): Promise<PaginatedListType<UserRecord>> {
+   async searchUser({ _id, name, email, skip, limit, searchExact = false }: SearchUserParams): Promise<TypePaginatedList<UserRecord>> {
       const resultList = await UserModel.aggregate<{
          recordList: UserRecord[];
          countList: { count: number }[];
@@ -151,9 +120,21 @@ export class UsersRepository {
 
 
 
-   async updateUser(_id: Types.ObjectId, { name, email, bio, imageReferenceId }: UpdateUserParams): Promise<UserRecord | null> {
+   @Protected
+   async updatePassword(passwordHash: string): Promise<void> {
+      await UserModel.updateOne(
+         { _id: this.authorization.requireClientId() }, 
+         { $set: { passwordHash } }
+      )
+      .orFail(() => { throw new AppErrorNotFound('user'); });
+   }
+
+
+
+   @Protected
+   async updateUser({ name, email, bio, imageReferenceId }: UpdateUserParams): Promise<UserRecord> {
       return UserModel.findByIdAndUpdate(
-         _id,
+         this.authorization.requireClientId(),
          { $set: { 
             ...(name && { name }), 
             ...(email && { email }), 
@@ -162,6 +143,7 @@ export class UsersRepository {
          },
          { new: true }
       ).lean<UserRecord>()
+      .orFail(() => { throw new AppErrorNotFound('User'); });
    }
 
 

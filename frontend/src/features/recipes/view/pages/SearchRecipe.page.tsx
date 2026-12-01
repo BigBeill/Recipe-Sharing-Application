@@ -8,8 +8,8 @@ import combinePaginatedLists from '@/shared/lib/combinePaginatedLists';
 import { recipeService } from '../../services/recipes.service.client';
 import { useAuth } from '@/features/auth/providers/AuthProvider';
 import RecipeFilterComponent from '../components/RecipeFilter.component';
-import useServiceState from '@/shared/lib/hooks/useServiceState';
-import { LoadingProvider } from '@/shared/lib/hooks/loadingContext';
+import useServiceState from '@/shared/hooks/useServiceState';
+import { LoadingProvider } from '@/shared/hooks/loadingContext';
 import NotebookPage from '@/shared/view/pages/Notebook.page';
 
 const groupSize = 5
@@ -31,14 +31,10 @@ export default function SearchRecipePage() {
       if (sessionStatus === 'guest' && (category === 'friends' || category === 'personal')) { router.replace('/auth/login'); }
    },[sessionStatus]);
 
-   /*
-      Define useState --> notebookComponents
-      Preload the first page of notebook --> using RecipeFilterComponent from '@features/recipes/view/components/RecipeFilter.component'
-   */
    const [notebookComponents, setNotebookComponents] = useState<BrokenPaginatedListType<React.ReactElement>>({ 
       list: [<RecipeFilterComponent />], 
-      count: 1, 
-      firstItemIndex: 0 
+      count: 1,
+      firstItemIndex: 0
    });
 
    //* Fetch recipes form the server --> useSearchParams as a filter
@@ -64,7 +60,7 @@ export default function SearchRecipePage() {
 
       for (let i = 0; i < response.list.length; i += groupSize) {
          const recipeList = response.list.slice(i, i + groupSize);
-         const itemList = recipeList.map((recipe) => { return { title: recipe.title, image: recipe.imageReference, href: `/recipes/${ recipe._id }` } });
+         const itemList = recipeList.map((recipe) => { return { title: recipe.title, signedImageUrl: recipe.signedImageUrl, href: `/recipes/${ recipe._id }` } });
          newComponents.push(<NotebookPageListItems itemList={ itemList } defaultListSize={ groupSize } />);
       }
 

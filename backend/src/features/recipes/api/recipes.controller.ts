@@ -1,79 +1,74 @@
-import Elysia, { status } from "elysia";
-import { authenticateMiddleware, authorizeMiddleware } from "../../auth/auth.middleware";
-import { IdParamsValidator } from "../../../common/api/validators/id.validator";
-import { recipesService } from "../../../container";
-import { SearchValidator } from "./validators/search.validator";
-import { DepartingRecipeValidator } from "../../../global/departingData/validators/departingRecipe.validator";
-import { DepartingPaginatedList } from "../../../global/departingData/validators/departingPaginatedList";
-import { RecipeDraftValidator } from "./validators/recipeDraft.Validator";
-import { ValidatorRecipesUpdate } from "./validators/update.validator";
-
-const service = recipesService;
+import Elysia, { status, t } from "elysia";
+import { authenticateMiddleware } from "../../authentication/authentication.middleware";
+import { ValidatorCommonMongooseId } from "../../../common/domain/validators/mongooseId.validator";
+import { ValidatorCommonRecipe, ValidatorCommonRecipeDraft } from "../domain/validators/recipe.validator";
+import { ValidatorIncomingRecipesSearchBody } from "./validators/search.validator";
+import { ValidatorCommonPaginatedList } from "../../../common/domain/validators/pagination.validator";
+import type { RecipesService } from "../application/recipes.service";
+import { authorizeMiddleware } from "../../authorization/authorization.middleware";
 
 export const recipesController = new Elysia({ prefix: '/recipes' })
-
-
-
-   //* Routes past this point use but do not require an accessToken
    .use(authenticateMiddleware)
+   .derive(({ scope }) => ({
+      service: scope.resolve<RecipesService>("recipesService"),
+   }))
 
 
 
    .get( '/get/:_id',
-      async ({ authId, params }) => {
+      async ({ service, params }) => {
          const { _id } = params;
-         const recipe = await service.get(_id, { authId });
+         const recipe = await service.get(_id);
          return status(200, recipe);
       },
       {
-         params: IdParamsValidator,
-         response: DepartingRecipeValidator,
+         params: t.Object({ _id: ValidatorCommonMongooseId }),
+         response: ValidatorCommonRecipe,
       }
    )
 
 
 
    .get( '/search', 
-      async ({ authId, query }) => {
+      async ({ service, query }) => {
          const { title, ownerIdList, ingredientIdList, visibilityList, limit, skip } = query;
-         const recipes = await service.search({ authId, title, ownerIdList, ingredientIdList, visibilityList, skip, limit });
+         const recipes = await service.search({ title, ownerIdList, ingredientIdList, visibilityList, skip, limit });
          return status(200, recipes)
       },
       {
-         query: SearchValidator,
-         response: DepartingPaginatedList(DepartingRecipeValidator),
+         query: ValidatorIncomingRecipesSearchBody,
+         response: ValidatorCommonPaginatedList(ValidatorCommonRecipe),
       }
    )
 
 
 
-   //* Routes past this point require an access token
    .use(authorizeMiddleware)
 
 
 
    .post( '/create',
-      async ({ authId, body }) => {
-         const recipe = await service.create(body, { authId })
+      async ({ service, body }) => {
+         const recipe = await service.create(body)
          return status(201, recipe);
       },
       {
-         body: RecipeDraftValidator,
-         response: { 201: DepartingRecipeValidator }
+         body: ValidatorCommonRecipeDraft,
+         response: { 201: ValidatorCommonRecipe }
       }
    )
 
 
 
    .put( '/update/:_id',
-      async ({ authId, body, params }) => {
+      async ({ body, params, service }) => {
          const { _id } = params;
-         const updatedRecipe = await service.update(_id, body, { authId });
+         const updatedRecipe = await service.update(_id, body);
          return status(201, updatedRecipe);
       },
       {
-         params: IdParamsValidator,
-         body: ValidatorRecipesUpdate,
-         response: { 201: DepartingRecipeValidator }
+         params: t.Object({ _id: ValidatorCommonMongooseId }),
+         body: t.Partial(ValidatorCommonRecipeDraft),
+         response: { 201: ValidatorCommonRecipe }
       }
    )

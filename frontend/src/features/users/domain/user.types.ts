@@ -1,19 +1,19 @@
-import { TypeImageReference } from "@/features/images/domain/image.types";
+import { TypeImageReference, TypeSignedImageUrl } from "@/features/images/domain/image.types";
+import { TypeRelationship } from "@/features/relationships/domain/relationship.types";
 
-export interface TypeUserDraft {
+export type TypeUser = {
+   _id: string;
    name: string;
    email?: string;
    bio?: string;
-   imageReference?: TypeImageReference;
-}
-export interface TypeUser extends TypeUserDraft{
-   _id: string;
+   signedImageUrl?: TypeSignedImageUrl;
    relationship?: TypeRelationship | null;
 }
 
-export interface TypeRelationship {
-   _id: string;
-   owner: string;
-   target: string;
-   type: "friend" | "requestReceived" | "requestSent";
-}
+export type TypeUserDraft = Omit<TypeUser,
+      | '_id'
+      | 'relationship'
+      | 'signedImageUrl'
+   > & {
+      imageReference?: TypeImageReference;
+   }

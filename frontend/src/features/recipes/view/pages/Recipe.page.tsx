@@ -4,7 +4,7 @@ import styles from './styles/recipe.module.scss';
 import { TypeRecipe } from "../../domain/recipes.types";
 import ImageDisplay from "@/features/images/components/ImageDisplay";
 import { ComponentPropsWithoutRef, Ref, useRef } from "react";
-import { DataHandle } from '@/shared/domain/shared.types';
+import { TypeDataHandle } from '@/shared/domain/shared.types';
 import BasicPage from '@/shared/view/pages/Basic.page';
 import NotebookPage from '@/shared/view/pages/Notebook.page';
 import { NotebookComponentDefault } from '@/shared/view/components/notebookPageSpecific/default.notebookComponent';
@@ -12,7 +12,7 @@ import { FullscreenPage } from '@/shared/view/pages/Fullscreen.page';
 import NutritionList from '@/features/ingredients/view/components/NutritionList.component';
 import { ButtonOval, ButtonShielded } from '@/shared/view/components/Button.components';
 import { recipeService } from '../../services/recipes.service.client';
-import { useServiceMutation } from '@/shared/lib/hooks/useServiceMutation';
+import { useServiceMutation } from '@/shared/hooks/useServiceMutation';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/features/auth/providers/AuthProvider';
 
@@ -22,7 +22,7 @@ interface Props {
 
 export default function RecipePage ({ recipe }: Props) {
 
-   const fullscreenRef = useRef<DataHandle<boolean>>(null);
+   const fullscreenRef = useRef<TypeDataHandle<boolean>>(null);
 
    return (
       <>
@@ -58,7 +58,7 @@ function TitleShard({ recipe }: Props) {
          <h2 className={ styles.heading2 }>{ recipe.title }</h2>
 
          <div className={ styles.imageWrapper }>
-            <ImageDisplay imageReference={ recipe.imageReference } category="recipes" className={ styles.photo } />
+            <ImageDisplay signedImageUrl={ recipe.signedImageUrl } category="recipes" className={ styles.photo } />
             <NutritionList nutrition={ recipe.nutrition } />
          </div>
 
@@ -106,7 +106,7 @@ function InstructionShard({ recipe, onClick }: Props & ComponentPropsWithoutRef<
    )
 }
 
-function FullscreenView({ recipe, ref }: Props & { ref: Ref<DataHandle<boolean>> }) {
+function FullscreenView({ recipe, ref }: Props & { ref: Ref<TypeDataHandle<boolean>> }) {
    return (
       <FullscreenPage ref={ ref } >
          <BasicPage>

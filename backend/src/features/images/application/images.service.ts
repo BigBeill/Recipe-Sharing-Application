@@ -1,43 +1,24 @@
-import { randomUUID } from "crypto";
-import bucketClient from "../infrastructure/bucket";
 import type { ImagesRepository } from "../infrastructure/images.repository";
-import type { AuthIdParam } from "../../../common/api/authIdParam";
-import { UnauthorizedError } from "../../../global/departingData/errorClasses";
 import type { Types } from "mongoose";
-import removeMongooseNoise from "../../../common/utils/removeMongooseNoise";
 import type { TypeImageReference } from "../domain/images.types";
-
-const MAX_BYTES = 5 * 1024 * 1024;
-
-function matches(bytes: Uint8Array, offset: number, signature: number[]) {
-   return signature.every((byte, i) => bytes[offset + i] === byte);
-}
-
-
-
-function detectImageType(bytes: Uint8Array) {
-   if (matches(bytes, 0, [0xff, 0xd8, 0xff])) { return "image/jpeg"; }
-   if (matches(bytes, 0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) { return "image/png"; }
-   if (matches(bytes, 0, [0x52, 0x49, 0x46, 0x46]) && matches(bytes, 8, [0x57, 0x45, 0x42, 0x50])) { return "image/webp"; }
-   return null;
-}
-
 
 
 export class ImagesService {
    private readonly repository: ImagesRepository;
 
-   constructor({ imagesRepository }: { imagesRepository: ImagesRepository }) {
-      this.repository = imagesRepository
+   constructor({
+      imagesRepository,
+
+   }: { 
+      imagesRepository: ImagesRepository, 
+   }) {
+      this.repository = imagesRepository;
    }
 
 
 
-   async claimImage(_id: Types.ObjectId, { authId }: AuthIdParam): Promise<TypeImageReference> {
-      const imageRecord = await this.repository.getImageReference(_id);
-      if (!imageRecord.owner.equals(authId)) { throw new UnauthorizedError(); }
-      await this.repository.updateImageReferenceStatus(imageRecord._id, 'active');
-      return { ...removeMongooseNoise(imageRecord), status: 'active' }
+   async claimImage(imageReferenceId: Types.ObjectId): Promise<TypeImageReference> {
+      return await this.repository.updateImageReferenceStatus(imageReferenceId, 'active');
    }
 
 
@@ -47,74 +28,44 @@ export class ImagesService {
 
       const candidates = await this.repository.searchImageReference({ statusList: ["deleting", "pending"], cutoff })
 
-      for (const imageReference of candidates) {
-         try {
-            if (imageReference.status === "pending") {
-               await this.repository.updateImageReferenceStatus(imageReference._id, 'deleting');
-            }
-
-            await bucketClient.file(imageReference.key).delete();
-            await this.repository.deleteImageReference(imageReference._id);
-         }
-         catch (error) {
-            console.error(`Failed to clean up image ${imageReference.key}`, error);
-         }
+      for (const imageRecord of candidates) {
+         await this.repository.delete(imageRecord);
       }
    }
 
 
 
-   async delete(_id: Types.ObjectId): Promise<void> {
-      const imageRecord = await this.repository.getImageReference(_id);
-      await bucketClient.file(imageRecord.key).delete();
-      await this.repository.deleteImageReference(_id);
-   }
-
-
-
-   async getImageReference(_id: Types.ObjectId): Promise<TypeImageReference> {
-      return await this.repository.getImageReference(_id);
+   async delete(imageReferenceId: Types.ObjectId): Promise<void> {
+      const imageRecord = await this.repository.prepareForDeletion(imageReferenceId);
+      await this.repository.delete(imageRecord);
    }
 
    
 
-   async getPresignedURL(key: string): Promise<string> {
-      return bucketClient.presign(key);
+   async getSignedURL(imageReferenceId: Types.ObjectId): Promise<string> {
+      const imageRecord = await this.repository.get(imageReferenceId);
+      return this.repository.sign(imageRecord);
    }
 
 
 
-   async pushImage(location: ('recipes' | 'users'), file: File, { authId }: AuthIdParam): Promise<TypeImageReference> {
-      if (!authId){ throw new UnauthorizedError(); }
-      if (file.size > MAX_BYTES) { throw new Error("Image too large"); }
-
-      const header = new Uint8Array(await file.arrayBuffer()).subarray(0, 12);
-      const type = detectImageType(header);
-      if (!type) { throw new Error("Unsupported image type"); }
-
-      const key = `${location}/${randomUUID()}`;
-      await bucketClient.file(key).write(file, { type: "image/webp" });
-      const imageReference = await this.repository.createImageReference({ key, owner: authId, status: 'pending' });
-
-      return imageReference;
+   async pushImage(payload: { location: 'recipes' | 'users', file: File }): Promise<TypeImageReference> {
+      return this.repository.create(payload);
    }
 
 
 
-   async update(oldImageReferenceId: Types.ObjectId | undefined, newImageReference: TypeImageReference, { authId }: AuthIdParam): Promise<TypeImageReference> {
-      this.claimImage(newImageReference._id, { authId });
-      if (!oldImageReferenceId) { return newImageReference; }
-      else {
-         const oldImageReference = await this.getImageReference(oldImageReferenceId);
-         if (oldImageReference.key === newImageReference.key) {
-            this.repository.deleteImageReference(oldImageReference._id);
-            return newImageReference;
+   async replace({ outdatedImageReferenceId, newImageReference }: { outdatedImageReferenceId: Types.ObjectId | undefined, newImageReference: TypeImageReference }): Promise<TypeImageReference> {
+      if (outdatedImageReferenceId) {
+         const outdatedImageReference = await this.repository.prepareForDeletion(outdatedImageReferenceId);
+
+         if (outdatedImageReference.key === newImageReference.key) { 
+            console.warn("@/src/features/images/application/images.service.ts --> replace(): Image being replaced shared a key with the replacing image, replace() should not have been called");
+            return this.claimImage(outdatedImageReferenceId); //* undo deleting status and let garbage collection clean up the new image reference
          }
-         else {
-            await this.delete(oldImageReferenceId);
-            return newImageReference;
-         }
+         await this.repository.delete(outdatedImageReference)
       }
+      return this.claimImage(newImageReference._id);
    }
 
 

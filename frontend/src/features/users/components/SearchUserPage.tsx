@@ -7,7 +7,7 @@ import UserFilterPage from "./UserFilterPage";
 import NotebookPageListItems from "@/shared/view/components/notebookPageSpecific/ListItems.notebookComponent";
 import combinePaginatedLists from "@/shared/lib/combinePaginatedLists";
 import { userService } from "../services/user.service.client";
-import useServiceState from "@/shared/lib/hooks/useServiceState";
+import useServiceState from "@/shared/hooks/useServiceState";
 import NotebookPage from "@/shared/view/pages/Notebook.page";
 
 const groupSize = 5;
@@ -35,11 +35,13 @@ export default function SearchUserPage() {
          limit: (page === 1 ? groupSize : groupSize * 2)
       });
 
+      console.log("response:", response);
+
       let newComponents = []
       
       for (let i = 0; i < response.list.length; i += groupSize) {
          const userList = response.list.slice(i, i + groupSize);
-         const itemList = userList.map((user) => { return { title: user.name, image: user.imageReference, href: `/users/${ user._id }` } });
+         const itemList = userList.map((user) => { return { title: user.name, signedImageUrl: user.signedImageUrl, href: `/users/${ user._id }` } });
          newComponents.push(<NotebookPageListItems itemList={ itemList } defaultListSize={ groupSize } />);
       }
 

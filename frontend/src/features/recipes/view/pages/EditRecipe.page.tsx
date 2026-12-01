@@ -3,11 +3,11 @@
 import { useRef } from 'react';
 import { TypeRecipe } from '../../domain/recipes.types';
 import { IngredientType } from '@/features/ingredients/domain/ingredient.types';
-import { DataHandle } from '@/shared/domain/shared.types';
-import harvestRefsObject from '@/shared/lib/harvestRefsObject';
+import { TypeDataHandle } from '@/shared/domain/shared.types';
+import harvestRefsObject from '@/shared/lib/harvestRefCollection';
 import { recipeService } from '../../services/recipes.service.client';
 import { useRouter } from 'next/navigation';
-import { useServiceMutation } from '@/shared/lib/hooks/useServiceMutation';
+import { useServiceMutation } from '@/shared/hooks/useServiceMutation';
 import NotebookPage from '@/shared/view/pages/Notebook.page';
 import EditRecipeShardSetTitle from './EditRecipeShards/SetTitle';
 import EditRecipeShardSetImage from './EditRecipeShards/SetImage';
@@ -26,16 +26,16 @@ export default function EditRecipePage({ recipe }: ComponentParams ) {
 
 	// data references
 	const refs = {
-		title: useRef<DataHandle<string>>(null),
-		description: useRef<DataHandle<string>>(null),
-		imageReference: useRef<DataHandle<TypeImageReference | undefined>>(null),
-		visibility: useRef<DataHandle<'public' | 'private' | 'personal'>>(null),
-		ingredientList: useRef<DataHandle<IngredientType[]>>(null),
-		instructionList: useRef<DataHandle<string[]>>(null),
+		title: useRef<TypeDataHandle<string>>(null),
+		description: useRef<TypeDataHandle<string>>(null),
+		imageReference: useRef<TypeDataHandle<TypeImageReference | undefined>>(null),
+		visibility: useRef<TypeDataHandle<'public' | 'private' | 'personal'>>(null),
+		ingredientList: useRef<TypeDataHandle<IngredientType[]>>(null),
+		instructionList: useRef<TypeDataHandle<string[]>>(null),
 	}
 
 	const saveMutator = useServiceMutation(async () => {
-		await recipeService.update(recipe._id, (await harvestRefsObject(refs)));
+		await recipeService.update(recipe, (await harvestRefsObject(refs)));
 		router.push('/recipes');
 	});
 
@@ -49,7 +49,7 @@ export default function EditRecipePage({ recipe }: ComponentParams ) {
 		<NotebookPage components={ {
 			list: [
 				<EditRecipeShardSetTitle newRecipe={ !('_id' in recipe) } refs={ { title: refs.title, description: refs.description } } initial={ { title: recipe.title, description: recipe.description } } />,
-				<EditRecipeShardSetImage refs={ { image: refs.imageReference, visibility: refs.visibility } } initial={ { imageReference: recipe.imageReference || undefined, visibility: recipe.visibility } } />,
+				<EditRecipeShardSetImage refs={ { image: refs.imageReference, visibility: refs.visibility } } initial={ { signedImageUrl: recipe.signedImageUrl || undefined, visibility: recipe.visibility } } />,
 				<EditRecipeShardSetIngredientList refs={ { ingredientList: refs.ingredientList } } initial={ { ingredientList: recipe.ingredientList } } />,
 				<EditRecipeShardSetInstructionList refs={ { instructionList: refs.instructionList } } initial={ { instructionList: recipe.instructionList } } />,
 				<EditRecipeShardSubmit saveMutator={ saveMutator } deleteMutator={ deleteMutator } />,
