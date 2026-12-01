@@ -3,13 +3,12 @@ import type { RelationshipsRepository } from "../infrastructure/relationships.re
 import type { TypeRelationship } from "../domain/relationships.types";
 import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
 import type { AuthorizationService } from "../../authorization/authorization.service";
-import { AppErrorUnauthorized } from "../../../global/departingData/errorClasses";
 
 
 
 interface DefinedRelationshipParams {
    ownerId: Types.ObjectId;
-   targetId: Types.ObjectId;
+   targetId?: Types.ObjectId;
 }
 
 

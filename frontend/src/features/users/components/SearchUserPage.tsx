@@ -35,11 +35,13 @@ export default function SearchUserPage() {
          limit: (page === 1 ? groupSize : groupSize * 2)
       });
 
+      console.log("response:", response);
+
       let newComponents = []
       
       for (let i = 0; i < response.list.length; i += groupSize) {
          const userList = response.list.slice(i, i + groupSize);
-         const itemList = userList.map((user) => { return { title: user.name, image: user.signedImageUrl, href: `/users/${ user._id }` } });
+         const itemList = userList.map((user) => { return { title: user.name, signedImageUrl: user.signedImageUrl, href: `/users/${ user._id }` } });
          newComponents.push(<NotebookPageListItems itemList={ itemList } defaultListSize={ groupSize } />);
       }
 

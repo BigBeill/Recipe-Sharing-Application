@@ -31,14 +31,10 @@ export default function SearchRecipePage() {
       if (sessionStatus === 'guest' && (category === 'friends' || category === 'personal')) { router.replace('/auth/login'); }
    },[sessionStatus]);
 
-   /*
-      Define useState --> notebookComponents
-      Preload the first page of notebook --> using RecipeFilterComponent from '@features/recipes/view/components/RecipeFilter.component'
-   */
    const [notebookComponents, setNotebookComponents] = useState<BrokenPaginatedListType<React.ReactElement>>({ 
       list: [<RecipeFilterComponent />], 
-      count: 1, 
-      firstItemIndex: 0 
+      count: 1,
+      firstItemIndex: 0
    });
 
    //* Fetch recipes form the server --> useSearchParams as a filter

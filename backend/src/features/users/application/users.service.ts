@@ -126,21 +126,17 @@ export class UsersService extends AccessControlled {
       const { _id, name, skip, limit, includeRelationship } = params;
       if (includeRelationship && !this.authorization.clientId) { throw new AppErrorUnauthorized(); }
 
-      const users = removeMongooseNoise(await this.repository.searchUser({ _id, name, skip, limit }));
-      if (!includeRelationship) { return users; }
-      else {
-         const list = await Promise.all(users.list.map(async (user) => {
-            const relationship = await this.relationshipService.findRelationship({ ownerId: user._id, targetId: this.authorization.requireClientId() });
-            return {
-               ...user,
-               relationship
-            }
-         }));
-         return {
-            ...users,
-            list,
-         }
-      }
+      const users = await this.repository.searchUser({ _id, name, skip, limit });
+      
+      const populatedList = await Promise.all (users.list.map(async (user): Promise<TypeUser> => {
+         const [signedImageUrl, relationship] = await Promise.all([
+            user.imageReferenceId ? this.imagesService.getSignedURL(user.imageReferenceId) : undefined,
+            includeRelationship ? this.relationshipService.findRelationship({ ownerId: user._id }) : undefined,
+         ])
+         return { ...user, signedImageUrl, relationship };
+      }));
+
+      return { ...users, list: populatedList };
    }
 
 

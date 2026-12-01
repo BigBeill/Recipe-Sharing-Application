@@ -14,6 +14,7 @@ export default function ImageDisplay ({ signedImageUrl, category, ...rest }: Pro
 
    const fallback = category === 'recipes' ? RECIPE_IMAGE_FALLBACK : USER_IMAGE_FALLBACK;
 
+   console.log("usingImage:", signedImageUrl)
    return ( <img { ...rest } src={ signedImageUrl ?? fallback } /> );
    
 }
