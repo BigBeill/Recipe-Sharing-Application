@@ -71,10 +71,12 @@ export class RecipesRepository extends AccessControlled {
    async search(parameters: SearchParams): Promise<TypePaginatedList<RecordRecipe>> {
       const { title, ownerIdList, ingredientIdList, visibilityList, skip, limit } = parameters;
 
+      console.log(parameters);
+
       const recipeAccessConstraintsList = [
          ...(visibilityList.includes('public') ? [{ visibility: 'public' }] : []),
-         ...(visibilityList.includes('private') ? [{ visibility: 'private', ownerId: { $in: [...(await this.authorization.getFriendIdList()), this.authorization.requireClientId()] } }] : []),
-         ...(visibilityList.includes('personal') ? [{ visibility: 'personal', ownerId: this.authorization.requireClientId() }] : []),
+         ...(visibilityList.includes('private') ? [{ $or: [{ visibility: 'public' }, { visibility: 'private' }], ownerId: { $in: [...(await this.authorization.getFriendIdList()), this.authorization.requireClientId()] } }] : []),
+         ...(visibilityList.includes('personal') ? [{ $or: [{ visibility: 'public' }, { visibility: 'private' }, { visibility: 'personal' }], ownerId: this.authorization.requireClientId() }] : []),
       ]
 
       const recipeRequiredConditions = {

@@ -40,17 +40,26 @@ export default function SearchRecipePage() {
    //* Fetch recipes form the server --> useSearchParams as a filter
    const recipeListState = useServiceState(async () => {
 
-      const firstComponent = Math.max((page - 1) * 2, 1); // index of the first component being added to notebookComponents
-      const firstItem = (firstComponent - 1) * groupSize; // index of the first user being grabbed from the server
+      const firstComponent = Math.max((page - 1) * 2, 1); //? index of the first component being added to notebookComponents
+      const firstItem = (firstComponent - 1) * groupSize; //? index of the first user being grabbed from the server
 
-      const response = await recipeService.search({
+      function getVisibilityList(): ('public' | 'private' | 'personal')[] {
+         switch (category) {
+            case 'public':
+               if (sessionStatus === 'authenticated') { return ['public', 'private', 'personal']; }
+               else { return ['public']; }
+            case 'friends':
+               return ['private', 'personal'];
+            case 'personal':
+               return ['personal']
+            default:
+               throw new Error('recipe/search was given an invalid category');
+         }
+      }
+
+      const serverRecipes = await recipeService.search({
          title,
-         visibilityList: [...(
-            sessionStatus == 'guest' ? ['public']
-            : category === 'public' ? ['public', 'private', 'personal']
-            : category === 'friends' ? ['private', 'personal']
-            : ['personal']
-         ) as ('public' | 'private' | 'personal')[]],
+         visibilityList: getVisibilityList(),
          ingredientIdList,
          skip: firstItem,
          limit: (page === 1 ? groupSize : groupSize * 2)
@@ -58,13 +67,13 @@ export default function SearchRecipePage() {
 
       let newComponents = []
 
-      for (let i = 0; i < response.list.length; i += groupSize) {
-         const recipeList = response.list.slice(i, i + groupSize);
+      for (let i = 0; i < serverRecipes.list.length; i += groupSize) {
+         const recipeList = serverRecipes.list.slice(i, i + groupSize);
          const itemList = recipeList.map((recipe) => { return { title: recipe.title, signedImageUrl: recipe.signedImageUrl, href: `/recipes/${ recipe._id }` } });
          newComponents.push(<NotebookPageListItems itemList={ itemList } defaultListSize={ groupSize } />);
       }
 
-      setNotebookComponents((previous) => { return combinePaginatedLists(previous, { list: newComponents,  count: Math.ceil(response.count / groupSize) + 1, firstItemIndex: firstComponent }) });
+      setNotebookComponents((previous) => { return combinePaginatedLists(previous, { list: newComponents,  count: Math.ceil(serverRecipes.count / groupSize) + 1, firstItemIndex: firstComponent }) });
 
    }, [searchParams]);
 

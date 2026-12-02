@@ -125,10 +125,10 @@ export class RecipesService extends AccessControlled {
 
 
 
-   async search(params: GetRecipeListParams): Promise<TypePaginatedList<TypeRecipe>> {
-      const { title, ownerIdList = [], ingredientIdList, visibilityList = ['public'], skip = 0, limit = 12 } = params;
+   async search(parameters: GetRecipeListParams): Promise<TypePaginatedList<TypeRecipe>> {
+      const { title, ownerIdList, ingredientIdList, visibilityList = ['public'], skip = 0, limit = 12 } = parameters;
 
-      const recipes = await this.repository.search({ title, ingredientIdList, visibilityList, skip, limit });
+      const recipes = await this.repository.search({ ownerIdList, title, ingredientIdList, visibilityList, skip, limit });
 
       return {
          ...recipes,
