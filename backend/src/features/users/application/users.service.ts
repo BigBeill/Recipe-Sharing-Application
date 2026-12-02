@@ -125,7 +125,7 @@ export class UsersService extends AccessControlled {
 
 
    async graveyardCleanup(TTL: number): Promise<void> {
-      this.repository.graveyardCleanup(TTL);
+      await this.repository.graveyardCleanup(TTL);
    }
 
 
@@ -174,7 +174,7 @@ export class UsersService extends AccessControlled {
       }
 
       if (Object.keys(changingUniqueUserFields).length !== 0) {
-         const conflictingUserField = this.repository.checkConflicts(changingUniqueUserFields);
+         const conflictingUserField = await this.repository.checkConflicts(changingUniqueUserFields);
          if (conflictingUserField) { throw new AppErrorConflict(`${ conflictingUserField } has already been taken`); }
       }
 
