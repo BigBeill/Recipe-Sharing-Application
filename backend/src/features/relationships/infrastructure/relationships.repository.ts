@@ -1,8 +1,8 @@
 import type { Types } from "mongoose";
-import { FriendRequestModel, type FriendRequestRecord } from "../../../externalResources/database/mongoose/schemas/friendRequest.schema";
+import { FriendRequestModel, type FriendRequestRecord } from "../domain/friendRequest.schema";
 import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
 import { Protected } from "../../authorization/decorators/Protected";
-import { FriendshipModel, type FriendshipRecord } from "../../../externalResources/database/mongoose/schemas/friendship.schema";
+import { FriendshipModel, type FriendshipRecord } from "../domain/friendship.schema";
 import type { TypeRelationship } from "../domain/relationships.types";
 import { AppErrorConflict, AppErrorNotFound, AppErrorUnauthorized } from "../../../global/departingData/errorClasses";
 

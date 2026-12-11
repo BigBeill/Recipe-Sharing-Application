@@ -1,5 +1,5 @@
 import type { Types } from "mongoose";
-import type { FriendshipRecord } from "../../externalResources/database/mongoose/schemas/friendship.schema";
+import type { FriendshipRecord } from "../relationships/domain/friendship.schema";
 import type { AuthorizationRepository } from "./authorization.repository";
 import type { AuthenticationService } from "../authentication/application/authentication.service";
 import { AppErrorUnauthorized } from "../../global/departingData/errorClasses";

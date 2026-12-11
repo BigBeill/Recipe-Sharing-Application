@@ -1,10 +1,11 @@
-import { Types, type DeleteResult } from "mongoose";
+import { Types } from "mongoose";
 import { escapeRegex } from "../../../common/utils/filter";
-import { ModelRecipe, type RecordRecipe, type RecordRecipeDraft } from "../../../externalResources/database/mongoose/schemas/recipe.schema";
+import { ModelRecipe, type RecordRecipe } from "../domain/recipe.schema";
 import type { TypePaginatedList } from "../../../common/domain/types.common";
 import { Protected } from "../../authorization/decorators/Protected";
 import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
-import { AppErrorNotFound, AppErrorUnauthorized } from "../../../global/departingData/errorClasses";
+import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
+import type { TypeUnsavedRecipe } from "../domain/recipes.types";
 
 
 
@@ -27,17 +28,23 @@ export class RecipesRepository extends AccessControlled {
 
 
    @Protected
-   async create(recordRecipeDraft: RecordRecipeDraft): Promise<RecordRecipe> {
-      return await ModelRecipe.create({ ...recordRecipeDraft, ownerId: this.authorization.requireClientId() });
+   async create(recipe: TypeUnsavedRecipe): Promise<RecordRecipe> {
+      return await ModelRecipe.create({
+         ...recipe,
+         imageReferenceId: recipe.imageReference?._id, 
+         ownerId: this.authorization.requireClientId() 
+      });
    }
 
 
 
    @Protected
    async delete(recipeId: Types.ObjectId): Promise<RecordRecipe> {
-      const recipeRecord = await ModelRecipe.findOneAndDelete({ _id: recipeId, ownerId: this.authorization.requireClientId() });
-      if (!recipeRecord) { throw new AppErrorNotFound('recipe'); }
-      return recipeRecord;
+      return ModelRecipe.findOneAndDelete({ 
+         _id: recipeId, 
+         ownerId: this.authorization.requireClientId(),
+      })
+      .orFail(() => { throw new AppErrorNotFound('recipes'); });
    }
 
 
@@ -61,7 +68,8 @@ export class RecipesRepository extends AccessControlled {
                ] : []
             ),
          ]
-      }).lean<RecordRecipe | null>();
+      })
+      .lean<RecordRecipe | null>();
       if (!recipeRecord) { throw new AppErrorNotFound('recipe'); }
       return recipeRecord;
    }
@@ -108,7 +116,7 @@ export class RecipesRepository extends AccessControlled {
 
 
    @Protected
-   async update(_id: Types.ObjectId, updateFields: Partial<RecordRecipeDraft>): Promise<RecordRecipe> {
+   async update(_id: Types.ObjectId, updateFields: Partial<TypeUnsavedRecipe>): Promise<RecordRecipe> {
       const recipeRecord = await ModelRecipe.findOneAndUpdate({ _id, ownerId: this.authorization.requireClientId() }, updateFields, { runValidators: true } );
       if (!recipeRecord) { throw new AppErrorNotFound('recipe'); }
       return recipeRecord;

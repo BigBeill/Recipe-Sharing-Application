@@ -34,17 +34,3 @@ export type UserRecord = TypeDatabaseUser & TypeTimestamps & { _id: Types.Object
 export type UserRecordSecrets = UserRecord & TypeUserSecrets;
 
 export const UserModel = model<UserModelType>('User', userSchema);
-
-
-
-
-
-
-
-const deadUserSchema = new Schema(
-   { _id: { type: Schema.Types.ObjectId, required: true } },
-   { timestamps: { createdAt: true, updatedAt: false } }
-);
-
-export type DeadUserRecord = InferSchemaType<typeof deadUserSchema> & { _id: Types.ObjectId; createdAt: Date };
-export const ModelDeadUser = model('DeadUser', deadUserSchema);

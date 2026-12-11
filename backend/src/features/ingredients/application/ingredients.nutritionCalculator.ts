@@ -1,6 +1,6 @@
-import type { RecordIngredient } from "../../../externalResources/database/mongoose/schemas/recipe.schema";
+import type { ClassFields } from "../../../common/utils/classes";
 import type { TypeNutrition } from "../../recipes/domain/recipes.types";
-import type { TypeIngredient } from "../domain/ingredients.types";
+import type { ClassRecipeIngredient } from "../domain/ingredient.class";
 import type { IngredientsRepository } from "../infrastructure/ingredients.repository";
 
 export class NutritionCalculator {
@@ -10,7 +10,7 @@ export class NutritionCalculator {
       this.repository = ingredientsRepository;
    }
 
-   async calculate(ingredient: TypeIngredient | RecordIngredient): Promise<TypeNutrition> {
+   async calculate(ingredient: ClassFields<ClassRecipeIngredient>): Promise<TypeNutrition> {
 
       const [baseNutrition, conversion] = await Promise.all([
          this.repository.getBaseNutrition(ingredient._id),

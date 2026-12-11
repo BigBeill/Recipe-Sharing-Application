@@ -1,27 +1,15 @@
-import type { Types } from "mongoose";
+import type { ClassFields } from "../../../common/utils/classes";
 import type { TypeImageReference } from "../../images/domain/images.types";
-import type { TypeIngredient } from "../../ingredients/domain/ingredients.types";
+import type ClassRecipe from "./recipe.class";
 
-export type TypeRecipe = {
-   _id: Types.ObjectId;
-   ownerId: Types.ObjectId;
-   title: string;
-   description: string;
-   signedImageUrl?: string;
-   ingredientList: TypeIngredient[];
-   instructionList: string[];
-   visibility: 'public' | 'private' | 'personal';
-   nutrition: TypeNutrition;
+export type TypeUnsavedRecipe = 
+Omit<ClassFields<ClassRecipe>,
+   | '_id'
+   | 'ownerId'
+   | 'signedImageUrl'
+> & {
+   imageReference?: TypeImageReference;
 }
-
-export type TypeRecipeDraft = Omit<TypeRecipe, 
-      | '_id' 
-      | 'ownerId' 
-      | 'signedImageUrl' 
-      | 'nutrition'
-   > & {
-      imageReference?: TypeImageReference;
-   }
 
 export type TypeNutrition = {
    calories: number;

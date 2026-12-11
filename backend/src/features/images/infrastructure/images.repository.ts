@@ -4,8 +4,8 @@ import { ModelImageReference, type RecordImageReference } from "../../../externa
 import { Protected } from "../../authorization/decorators/Protected";
 import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
 import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
-import type { BucketRepository } from "./bucket.repository";
 import type { AuthorizationService } from "../../authorization/authorization.service";
+import clientBucket from "../../../externalResources/database/railway/bucketClient";
 
 interface FetchParams {
    cutoff?: Date;
@@ -13,24 +13,20 @@ interface FetchParams {
 }
 
 export class ImagesRepository extends AccessControlled {
-   private readonly bucket: BucketRepository;
 
    constructor({
       authorizationService,
-      bucketRepository,
    } : {
       authorizationService: AuthorizationService,
-      bucketRepository: BucketRepository,
    }) {
       super({ authorizationService });
-      this.bucket = bucketRepository;
    }
 
 
 
    @Protected
    async create(payload: { location: 'recipes' | 'users', file: File }): Promise<RecordImageReference> {
-      const key = await this.bucket.create(payload);
+      const key = await clientBucket.putObject(payload.location, payload.file);
       return await ModelImageReference.create({ key, owner: this.authorization.requireClientId(), status: 'pending' });
    }
 
@@ -42,7 +38,7 @@ export class ImagesRepository extends AccessControlled {
       if (imageReference.status === 'deleting') { await this.prepareForDeletion(imageReference._id); }
 
       //* delete the image from the bucket
-      try { await this.bucket.delete(imageReference.key) }
+      try { await clientBucket.deleteObject(imageReference.key) }
       catch(error) {
          console.error("@/src/features/images/infrastructure/images.repository.ts --> delete(): this function failed to delete image from the railway bucket");
          throw error;
@@ -64,7 +60,7 @@ export class ImagesRepository extends AccessControlled {
    async deleteEverything(): Promise<void> {
       await ModelImageReference.updateMany({ owner: this.authorization.requireClientId() }, { status: 'deleting' });
       const imageReferenceList = await ModelImageReference.find({ owner: this.authorization.requireClientId(), status: 'deleting' });
-      await Promise.all(imageReferenceList.map((imageReference) => this.bucket.delete(imageReference.key)));
+      await Promise.all(imageReferenceList.map((imageReference) => clientBucket.deleteObject(imageReference.key)));
       await ModelImageReference.deleteMany({ owner: this.authorization.requireClientId() });
    }
 
@@ -102,7 +98,7 @@ export class ImagesRepository extends AccessControlled {
 
 
    async sign(imageReference: TypeImageReference): Promise<string> {
-      return this.bucket.sign(imageReference.key);
+      return clientBucket.presign(imageReference.key);
    }
 
 

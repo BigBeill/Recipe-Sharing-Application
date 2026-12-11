@@ -1,5 +1,5 @@
 import type { Types } from "mongoose";
-import { FriendshipModel, type FriendshipRecord } from "../../externalResources/database/mongoose/schemas/friendship.schema";
+import { FriendshipModel, type FriendshipRecord } from "../relationships/domain/friendship.schema";
 
 export class AuthorizationRepository {
 

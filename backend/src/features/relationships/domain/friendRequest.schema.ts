@@ -2,8 +2,8 @@ import { Schema, Types, model, type HydratedDocument, type InferSchemaType } fro
 
 const friendRequestSchema = new Schema(
    {
-      senderId: { type: Schema.Types.ObjectId, ref: 'user', required: true },
-      receiverId: { type: Schema.Types.ObjectId, ref: 'user', required: true }
+      senderId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+      receiverId: { type: Schema.Types.ObjectId, ref: 'User', required: true }
    }, 
    { timestamps: true }
 );

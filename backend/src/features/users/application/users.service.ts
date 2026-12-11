@@ -14,7 +14,7 @@ import { hashPassword } from "../../../common/utils/password";
 import type { AuthenticationService } from "../../authentication/application/authentication.service";
 import type { TypeAuthResult } from "../../authentication/domain/auth.types";
 import { Protected } from "../../authorization/decorators/Protected";
-import { AppErrorConflict, AppErrorNotFound, AppErrorUnauthorized } from "../../../global/departingData/errorClasses";
+import { AppErrorConflict, AppErrorUnauthorized } from "../../../global/departingData/errorClasses";
 
 
 
@@ -101,7 +101,7 @@ export class UsersService extends AccessControlled {
          (!includeRelationship ? undefined : this.relationshipService.findRelationship({ ownerId: _id, targetId: this.authorization.requireClientId() })),
       ]);
 
-      const signedImageUrl = user.imageReferenceId ? await this.imagesService.getSignedURL(user.imageReferenceId) : undefined;
+      const signedImageUrl = user.imageReferenceId ? await this.imagesService.presign(user.imageReferenceId) : undefined;
 
       return { ...user, signedImageUrl, relationship };
    }
@@ -138,7 +138,7 @@ export class UsersService extends AccessControlled {
       
       const populatedList = await Promise.all (users.list.map(async (user): Promise<TypeUser> => {
          const [signedImageUrl, relationship] = await Promise.all([
-            user.imageReferenceId ? this.imagesService.getSignedURL(user.imageReferenceId) : undefined,
+            user.imageReferenceId ? this.imagesService.presign(user.imageReferenceId) : undefined,
             includeRelationship ? this.relationshipService.findRelationship({ ownerId: user._id }) : undefined,
          ])
          return { ...user, signedImageUrl, relationship };

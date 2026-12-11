@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import mongoose from 'mongoose';
 import { app } from '../../app';
-import { UserModel } from '../../externalResources/database/mongoose/schemas/user.schema';
+import { UserModel } from '../users/domain/user.schema';
 
 describe('Auth module', () => {
    beforeAll(async () => {

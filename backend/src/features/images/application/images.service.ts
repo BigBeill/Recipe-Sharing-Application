@@ -54,7 +54,7 @@ export class ImagesService extends AccessControlled {
 
 
 
-   async getSignedURL(imageReferenceId: Types.ObjectId): Promise<string> {
+   async presign(imageReferenceId: Types.ObjectId): Promise<string> {
       const imageRecord = await this.repository.get(imageReferenceId);
       return this.repository.sign(imageRecord);
    }

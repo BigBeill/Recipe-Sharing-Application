@@ -13,7 +13,6 @@ import { AuthorizationService } from "./features/authorization/authorization.ser
 import { AuthorizationRepository } from "./features/authorization/authorization.repository";
 import { RelationshipsRepository } from "./features/relationships/infrastructure/relationships.repository";
 import { RelationshipsService } from "./features/relationships/application/relationships.service";
-import { BucketRepository } from "./features/images/infrastructure/bucket.repository";
 
 export const container = createContainer({ strict: true });
 
@@ -27,7 +26,6 @@ container.register({
    imagesRepository: asClass(ImagesRepository).scoped(),
    ingredientsRepository: asClass(IngredientsRepository).scoped(),
    relationshipsRepository: asClass(RelationshipsRepository).scoped(),
-   bucketRepository: asClass(BucketRepository).singleton(),
 
    authenticationService: asClass(AuthenticationService).scoped(),
    authorizationService: asClass(AuthorizationService).scoped(),

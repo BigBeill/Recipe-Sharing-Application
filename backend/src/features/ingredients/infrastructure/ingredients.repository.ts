@@ -3,7 +3,8 @@ import postgresConnection from "../../../externalResources/database/postgres/con
 import { postgresQueryBuilder } from "../../../externalResources/database/postgres/queryBuilder.postgreDatabase";
 import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
 import type { TypeNutrition } from "../../recipes/domain/recipes.types";
-import type { TypeIngredientDraft, TypeIngredientConversion, TypeIngredientGroup } from "../domain/ingredients.types";
+import { ClassIngredient } from "../domain/ingredient.class";
+import type { TypeIngredientConversion, TypeIngredientGroup } from "../domain/ingredients.types";
 import { breakupMeasureDescription, calculateTrueConversionFactorValue } from "./ingredients.mapper";
 
 interface SearchGroupParams {
@@ -87,10 +88,10 @@ export class IngredientsRepository {
 
 
 
-   async getIngredient (_id: number): Promise<TypeIngredientDraft> {
+   async getIngredient (_id: number): Promise<ClassIngredient> {
       const { rows } = await postgresConnection.query('SELECT description FROM food WHERE _id = $1 LIMIT 1', [ _id ]);
       if (!rows[0]) { throw new AppErrorNotFound("ingredients.repository.getIngredient could not find _id: " + _id) }
-      return { _id, description: rows[0].description }
+      return new ClassIngredient({_id, description: rows[0].description })
    }
 
 
@@ -110,11 +111,11 @@ export class IngredientsRepository {
 
 
 
-   async  searchIngredient ({ description, food_group_id, skip = 0, limit }: SearchIngredientParams): Promise<TypePaginatedList<TypeIngredientDraft>> {
+   async  searchIngredient ({ description, food_group_id, skip = 0, limit }: SearchIngredientParams): Promise<TypePaginatedList<ClassIngredient>> {
       const descriptionConditionList = (description?.trim().split(/\s+/) ?? []).filter(Boolean).map((entry) => {
          return { column: 'description', operation: 'ILIKE', value: `%${ entry }%` };
       });
-      const { list, count } = await postgresQueryBuilder<TypeIngredientDraft>('SELECT _id, description FROM food', { 
+      const { list, count } = await postgresQueryBuilder<ClassIngredient>('SELECT _id, description FROM food', { 
          where: [
             ...descriptionConditionList,
             ...(food_group_id ? [{ column: 'food_group_id', operation: '=', value: `${food_group_id}` }] : []),

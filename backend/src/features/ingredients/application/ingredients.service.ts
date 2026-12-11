@@ -1,10 +1,12 @@
 import type { IngredientsRepository } from "../infrastructure/ingredients.repository";
-import type { TypeIngredient, TypeIngredientConversion, TypeIngredientDraft, TypeIngredientGroup } from "../domain/ingredients.types";
+import type { TypeIngredientConversion, TypeIngredientGroup } from "../domain/ingredients.types";
 import { NutritionCalculator } from "./ingredients.nutritionCalculator";
 import type { TypeNutrition } from "../../recipes/domain/recipes.types";
-import type { RecordIngredient, RecordIngredientDraft } from "../../../externalResources/database/mongoose/schemas/recipe.schema";
 import type { TypePaginatedList } from "../../../common/domain/types.common";
 import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
+import type { RecordIngredient } from "../domain/ingredient.module";
+import { ClassIngredient, ClassRecipeIngredient } from "../domain/ingredient.class";
+import type { ClassFields } from "../../../common/utils/classes";
 
 interface SearchGroupParams {
    description?: string,
@@ -30,44 +32,22 @@ export class IngredientsService {
 
 
 
-   async calculateNutrition(ingredient: TypeIngredient | RecordIngredient): Promise<TypeNutrition> {
+   async calculateNutrition(ingredient: ClassFields<ClassRecipeIngredient>): Promise<TypeNutrition> {
       return this.nutrition.calculate(ingredient);
    }
 
 
 
-   async depopulate({ _id, label, portion }: TypeIngredient): Promise<RecordIngredientDraft> {
-      return {
-         _id,
-         label,
-         portion: { _id: portion._id, amount: portion.amount },
-      };
+   async fromRecordList(recordList: RecordIngredient[]): Promise<ClassRecipeIngredient[]> {
+      return Promise.all(recordList.map(async (record) => { return this.fromRecord(record); }));
    }
 
 
 
-   async get(_id: number): Promise<TypeIngredientDraft> {
+   async get(_id: number): Promise<ClassIngredient> {
       const ingredient = await this.repository.getIngredient(_id);
       if (!ingredient) { throw new AppErrorNotFound('ingredient'); }
       return ingredient;
-   }
-
-
-
-   async populate(record: RecordIngredient): Promise<TypeIngredient> {
-      const [ingredient, measureDescription] = await Promise.all([
-         this.repository.getIngredient(record._id),
-         this.repository.getMeasureDescription(record.portion._id)
-      ]);
-      return {
-         ...record,
-         label: record.label ?? undefined,
-         description: ingredient?.description,
-         portion: {
-            ...record.portion,
-            description: measureDescription,
-         }
-      }
    }
 
 
@@ -88,9 +68,32 @@ export class IngredientsService {
 
 
 
-   async searchIngredient(params: SearchIngredientParams): Promise<TypePaginatedList<TypeIngredientDraft>> {
+   async searchIngredient(params: SearchIngredientParams): Promise<TypePaginatedList<ClassIngredient>> {
       const { description, food_group_id, skip, limit } = params;
       const ingredientList = await this.repository.searchIngredient({ description, food_group_id, skip, limit });
       return ingredientList;
+   }
+
+
+
+   //* ------ Private Functions ------
+   
+   private async fromRecord (record: RecordIngredient): Promise<ClassRecipeIngredient> {
+      const [
+         ingredient,
+         measureDescription,
+      ] = await Promise.all([
+         this.repository.getIngredient(record._id),
+         this.repository.getMeasureDescription(record.portion._id)
+      ]);
+      return new ClassRecipeIngredient({
+         ...record,
+         label: record.label ?? undefined,
+         description: ingredient?.description,
+         portion: {
+            ...record.portion,
+            description: measureDescription,
+         }
+      });
    }
 }

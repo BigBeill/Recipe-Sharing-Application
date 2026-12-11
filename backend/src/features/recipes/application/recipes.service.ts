@@ -1,16 +1,16 @@
 import type { RecipesRepository } from "../infrastructure/recipes.repository";
 import type { IngredientsService } from "../../ingredients/application/ingredients.service";
-import type { TypeNutrition, TypeRecipe, TypeRecipeDraft } from "../domain/recipes.types";
-import type { TypeIngredient } from "../../ingredients/domain/ingredients.types";
-import removeMongooseNoise from "../../../common/utils/removeMongooseNoise";
+import type { TypeNutrition, TypeUnsavedRecipe } from "../domain/recipes.types";
 import type { ImagesService } from "../../images/application/images.service";
 import type { Types } from "mongoose";
-import type { RecordRecipe, RecordRecipeDraft } from "../../../externalResources/database/mongoose/schemas/recipe.schema";
+import type { RecordRecipe } from "../domain/recipe.schema";
 import type { TypePaginatedList } from "../../../common/domain/types.common";
 import type { AuthorizationService, ReauthenticationProof } from "../../authorization/authorization.service";
-import { Protected } from "../../authorization/decorators/Protected";
 import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
 import { Reauthenticate } from "../../authorization/decorators/Reauthenticate";
+import type { ClassRecipeIngredient } from "../../ingredients/domain/ingredient.class";
+import type { ClassFields } from "../../../common/utils/classes";
+import ClassRecipe from "../domain/recipe.class";
 
 interface GetRecipeListParams { 
    title?: string,
@@ -41,11 +41,11 @@ export class RecipesService extends AccessControlled {
 
 
 
-   async calculateNutrition(recipe: { ingredientList: { _id: number, portion: { _id: number, amount: number } }[] }): Promise<TypeNutrition> {
-      const nutritionList = await Promise.all(recipe.ingredientList.map((ingredient) => this.ingredientsService.calculateNutrition(ingredient)));
-
-      // combine each ingredients nutritional value
-      return nutritionList.reduce(
+   async calculateNutrition(ingredientList: ClassFields<ClassRecipeIngredient>[]): Promise<TypeNutrition> {
+      return (await Promise.all(ingredientList.map((ingredient) => { 
+         return this.ingredientsService.calculateNutrition(ingredient) 
+      })))
+      .reduce(
          (accumulator, nutrition) => {
             for (const key of Object.keys(accumulator) as (keyof typeof accumulator)[]) { accumulator[key] += nutrition[key]; }
             return accumulator;
@@ -56,14 +56,12 @@ export class RecipesService extends AccessControlled {
 
 
 
-   async create(recipeDraft: TypeRecipeDraft): Promise<TypeRecipe> {
+   async create(recipeDraft: Omit<TypeUnsavedRecipe, 'nutrition'>): Promise<ClassRecipe> {
       const [claimedImageReference, nutrition] = await Promise.all([
          (recipeDraft.imageReference ? this.imagesService.claimImage(recipeDraft.imageReference._id) : undefined),
-         this.calculateNutrition(recipeDraft),
+         this.calculateNutrition(recipeDraft.ingredientList),
       ]);
-      const preparedRecord = await this.depopulate({ ...recipeDraft, nutrition, imageReference: claimedImageReference });
-      const createdRecipe = await this.repository.create(preparedRecord);
-      return this.populate(createdRecipe);
+      return this.fromRecord(await this.repository.create({ ...recipeDraft, imageReference: claimedImageReference, nutrition }));
    }
 
 
@@ -82,72 +80,54 @@ export class RecipesService extends AccessControlled {
 
 
 
-   async depopulate(recipe: TypeRecipeDraft & { nutrition: TypeNutrition }): Promise<RecordRecipeDraft> {
-      const { imageReference, ingredientList, ...rest } = recipe;
-      return {
-         ...rest,
-         imageReferenceId: imageReference?._id,
-         ingredientList: (await Promise.all(ingredientList.map((ingredient) => (this.ingredientsService.depopulate(ingredient)))))
-      }
+   async get(_id: Types.ObjectId): Promise<ClassRecipe> {
+      return this.fromRecord(await this.repository.get(_id));
    }
 
 
 
-   async get(_id: Types.ObjectId): Promise<TypeRecipe> {
-      const recipeRecord = await this.repository.get(_id);
-      const recipe = this.populate(recipeRecord);
-      return recipe;
-   }
-
-
-
-   async populate(recipeRecord: RecordRecipe, knownFields?: { signedImageUrl?: string, ingredientList?: TypeIngredient[] }): Promise<TypeRecipe> {
-      const { imageReferenceId, ...normalizedRecipe } = removeMongooseNoise(recipeRecord);
-
-      const fetchSignedImageUrl = async (): Promise<string | undefined> => {
-         if(knownFields?.signedImageUrl) { return knownFields.signedImageUrl; }
-         else if(!imageReferenceId) { return undefined; }
-         else { return await this.imagesService.getSignedURL(imageReferenceId); }
-      }
-
-      const fetchIngredientList = async (): Promise<TypeIngredient[]> => {
-         if (knownFields?.ingredientList) { return knownFields.ingredientList; }
-         else { return await Promise.all(normalizedRecipe.ingredientList.map(async (ingredient) => { return await this.ingredientsService.populate(ingredient); }) ); }
-      }
-
-      const [signedImageUrl, ingredientList] = await Promise.all([
-         fetchSignedImageUrl(),
-         fetchIngredientList(),
-      ]);
-
-      return { ...normalizedRecipe, signedImageUrl, ingredientList };
-   }
-
-
-
-   async search(parameters: GetRecipeListParams): Promise<TypePaginatedList<TypeRecipe>> {
+   async search(parameters: GetRecipeListParams): Promise<TypePaginatedList<ClassRecipe>> {
       const { title, ownerIdList, ingredientIdList, visibilityList = ['public'], skip = 0, limit = 12 } = parameters;
 
       const recipes = await this.repository.search({ ownerIdList, title, ingredientIdList, visibilityList, skip, limit });
 
       return {
          ...recipes,
-         list: await Promise.all(recipes.list.map((recipe) => { return this.populate(recipe); })) 
+         list: await Promise.all(recipes.list.map((recipe) => { return this.fromRecord(recipe); })) 
       };
    }
 
 
 
-   async update(_id: Types.ObjectId, updateFields: Partial<TypeRecipeDraft>): Promise<TypeRecipe> {
+   async update(_id: Types.ObjectId, updateFields: Partial<TypeUnsavedRecipe>): Promise<TypeUnsavedRecipe> {
       const oldRecipeRecord = await this.repository.get(_id);
       const [nutrition, imageReference] = await Promise.all([
-         (updateFields.ingredientList ? this.calculateNutrition({ ingredientList: updateFields.ingredientList }) : oldRecipeRecord.nutrition), // get the updated nutrition field
+         (updateFields.ingredientList ? this.calculateNutrition(updateFields.ingredientList) : oldRecipeRecord.nutrition), // get the updated nutrition field
          (updateFields.imageReference ? this.imagesService.replace({ outdatedImageReferenceId: oldRecipeRecord.imageReferenceId ?? undefined, newImageReference: updateFields.imageReference }) : undefined) // replace the image saved in the bucket
       ]);
 
-      const returnedRecord = await this.repository.update(_id, { ...updateFields, nutrition, imageReferenceId: imageReference?._id });
-      const signedImageUrl = imageReference ? await this.imagesService.getSignedURL(imageReference._id) : undefined;
-      return this.populate(returnedRecord, { signedImageUrl: signedImageUrl, ingredientList: updateFields.ingredientList });
+      const returnedRecord = await this.repository.update(_id, { ...updateFields, nutrition, imageReference });
+      return this.fromRecord(returnedRecord);
+   }
+
+
+   //* ------ PRIVATE FUNCTIONS ------
+
+   private async fromRecord (record: RecordRecipe): Promise<ClassRecipe> {
+      const [
+         signedImageUrl,
+         ingredientList,
+      ] = await Promise.all([
+         record.imageReferenceId ? this.imagesService.presign(record.imageReferenceId) : undefined,
+         this.ingredientsService.fromRecordList(record.ingredientList),
+      ]);
+
+      return new ClassRecipe({
+         ...record,
+         signedImageUrl,
+         ingredientList,
+      })
+
    }
    
 }

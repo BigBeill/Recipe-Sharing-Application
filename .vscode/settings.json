@@ -17,6 +17,7 @@
         "presign",
         "reauthenticated",
         "Reauthentication",
-        "subdocuments"
+        "subdocuments",
+        "virtuals"
     ]
 }

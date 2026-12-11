@@ -1,7 +1,7 @@
 import type { DeleteResult, Types } from "mongoose";
 import { RefreshTokenModel, type RefreshTokenRecord } from "../../../externalResources/database/mongoose/schemas/refreshToken.schema";
 import { PasswordResetTokenModel, type PasswordResetTokenRecord } from "../../../externalResources/database/mongoose/schemas/passwordResetToken.schema";
-import { UserModel, type UserRecord } from "../../../externalResources/database/mongoose/schemas/user.schema";
+import { UserModel, type UserRecord } from "../../users/domain/user.schema";
 import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
 
 type UserWithPassword = UserRecord & { passwordHash: string; };
