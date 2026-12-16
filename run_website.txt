@@ -2,7 +2,7 @@
 
 REM change file path and save as .bat
 
-cd C:\Users\your_file_path\git_repository\frontend
+cd C:/PATH_TO_GIT_REPOSITORY/apps/frontend
 start cmd /k "pnpm run dev"
 
 cd ../backend

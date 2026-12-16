@@ -1,0 +1,21 @@
+{
+   "name": "@recipe-sharing-application/database",
+   "private": true,
+   "type": "module",
+   "exports": {
+      ".": "./index.ts",
+      "./schemas": "./schemas/index.ts"
+   },
+   "scripts": {
+      "generate": "drizzle-kit generate",
+      "migrate": "drizzle-kit migrate",
+      "studio": "drizzle-kit studio"
+   },
+   "dependencies": {
+      "drizzle-orm": "^0.45.4",
+      "postgres": "^4.3.0"
+   },
+   "devDependencies": {
+      "drizzle-kit": "^0.31.11"
+   }
+}

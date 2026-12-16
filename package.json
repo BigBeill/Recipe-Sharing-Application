@@ -1,4 +1,7 @@
 {
+  "name": "recipe-sharing-application",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
   "scripts": {
     "dev": "concurrently \"npm run client --prefix ./client\" \"npm run server --prefix ./server\"",
     "start": "npm run dev"
