@@ -1,9 +1,11 @@
-import { AnyPgColumn, pgTable, text, uuid, date } from "drizzle-orm/pg-core";
+import { AnyPgColumn, pgTable, text, uuid, date, timestamp } from "drizzle-orm/pg-core";
 import { usersTable } from "./users";
-import { timestamps } from "../columnHelper";
+import { id, timestamps } from "../columnHelper";
 
-export const refreshTokensTable = pgTable('password_reset_tokens', {
+export const refreshTokensTable = pgTable('refresh_tokens', {
+   id: id(),
    userId: uuid().notNull().references((): AnyPgColumn => usersTable.id),
-   hash: text().notNull(),
+   tokenHash: text().notNull(),
+   expiresAt: timestamp().notNull(),
    ...timestamps,
 });

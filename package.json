@@ -2,11 +2,11 @@
   "name": "recipe-sharing-application",
   "private": true,
   "workspaces": ["apps/*", "packages/*"],
-  "scripts": {
-    "dev": "concurrently \"npm run client --prefix ./client\" \"npm run server --prefix ./server\"",
-    "start": "npm run dev"
-  },
-  "devDependencies": {
-    "concurrently": "^7.6.0"
+  "catalog": {
+    "drizzle-orm": "^1.0.0-rc.6",
+    "drizzle-kit": "^1.0.0-rc.6",
+    "pg": "^8.23.1",
+    "@types/pg": "^8.23.1",
+    "zod": "^4.6.7"
   }
 }

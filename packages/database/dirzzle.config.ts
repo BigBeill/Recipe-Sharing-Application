@@ -1,9 +1,9 @@
 import { defineConfig } from 'drizzle-kit';
-import { credentials } from '../credentials';
+import { credentials } from './src/credentials';
 
 export default defineConfig({
    dialect: "postgresql",
-   schema: "./schemas",
+   schema: "./src/schemas/*.ts",
    out: "./migrations",
    dbCredentials: credentials,
 });
