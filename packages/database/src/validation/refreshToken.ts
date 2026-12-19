@@ -1,15 +1,14 @@
-import { createInsertSchema } from "drizzle-orm/zod";
+import { createInsertSchema, createSelectSchema } from "drizzle-orm/zod";
 import { refreshTokensTable } from "../schemas";
 
-export const RefreshTokenInsertSchema = createInsertSchema(refreshTokensTable).pick({
+export const RefreshTokenSelectSchema = createSelectSchema(refreshTokensTable).pick({
    id: true,
-   userId: true,
-   tokenHash: true,
-});
+   ownerId: true,
+   expiresAt: true,
+}).brand<"RefreshToken">();
 
-export const RefreshTokenSelectSchema = createInsertSchema(refreshTokensTable).pick({
-   id: true,
-   userId: true,
+export const RefreshTokenInsertSchema = createInsertSchema(refreshTokensTable).pick({
+   ownerId: true,
    tokenHash: true,
    expiresAt: true,
-});
+}).brand<"RefreshTokenInsert">();

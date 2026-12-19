@@ -8,14 +8,14 @@ postgresConnectionPool.on("error", (error) => {
    console.error("PostgreSQL pool client error:", error.message);
 });
 
-export const postgresDatabase = drizzle({ client: postgresConnectionPool });
+export const database = drizzle({ client: postgresConnectionPool });
 
-export async function verifyConnection() {
+export async function verifyDatabaseConnection() {
    const client = await postgresConnectionPool.connect();
    client.release();
    console.log("Connected to PostgreSQL");
 }
 
-export async function closeConnection() {
+export async function closeDatabaseConnection() {
   await postgresConnectionPool.end();
 }

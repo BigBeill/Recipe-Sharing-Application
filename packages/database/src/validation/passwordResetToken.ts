@@ -1,15 +1,13 @@
-import { createInsertSchema } from "drizzle-orm/zod";
+import { createInsertSchema, createSelectSchema } from "drizzle-orm/zod";
 import { passwordResetTokensTable } from "../schemas";
 
-export const PasswordResetTokenInsertSchema = createInsertSchema(passwordResetTokensTable).pick({
+export const PasswordResetTokenSelectSchema = createSelectSchema(passwordResetTokensTable).pick({
    id: true,
-   userId: true,
-   tokenHash: true,
-});
+   ownerId: true,
+}).brand<"PasswordResetToken">();
 
-export const PasswordResetTokenSelectSchema = createInsertSchema(passwordResetTokensTable).pick({
-   id: true,
-   userId: true,
+export const PasswordResetTokenInsertSchema = createInsertSchema(passwordResetTokensTable).pick({
+   ownerId: true,
    tokenHash: true,
    expiresAt: true,
-});
+}).brand<"PasswordResetTokenInsert">();

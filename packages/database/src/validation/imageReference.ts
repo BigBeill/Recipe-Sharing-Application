@@ -8,14 +8,14 @@ export const ImageReferenceSelectSchema = createSelectSchema(imageReferencesTabl
    key: true,
    ownerId: true,
    status: true,
-});
+}).brand<"ImageReference">();
 
 export const ImageReferenceInsertSchema = createInsertSchema(imageReferencesTable).pick({
    key: true,
    ownerId: true,
    status: true,
-});
+}).brand<"ImageReferenceInsert">();
 
 export const ImageReferenceUpdateSchema = createUpdateSchema(imageReferencesTable).pick({
    status: true,
-})
+}).brand<"ImageReferenceUpdate">();

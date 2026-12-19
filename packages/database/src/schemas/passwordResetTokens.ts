@@ -5,7 +5,7 @@ import { id, timestamps } from "../columnHelper";
 
 export const passwordResetTokensTable = pgTable ('password_reset_tokens', {
    id: id(),
-   userId: uuid().notNull().references((): AnyPgColumn => usersTable.id),
+   ownerId: uuid().notNull().references((): AnyPgColumn => usersTable.id),
    tokenHash: text().notNull(),
    expiresAt: timestamp().notNull(),
    ...timestamps,

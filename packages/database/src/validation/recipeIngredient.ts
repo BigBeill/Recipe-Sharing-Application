@@ -7,17 +7,17 @@ export const RecipeIngredientSelectSchema = createSelectSchema(recipeIngredients
    recipeId: true,
    label: true,
    portion: true,
-});
+}).brand<"RecipeIngredient">();
 
 export const RecipeIngredientInsertSchema = createInsertSchema(recipeIngredientsTable).pick({
    ingredientId: true,
    recipeId: true,
    label: true,
    portion: true,
-});
+}).brand<"RecipeIngredientInsert">();
 
 export const RecipeIngredientUpdateSchema = createUpdateSchema(recipeIngredientsTable).pick({
    ingredientId: true,
    label: true,
    portion: true,
-}).partial();
+}).partial().brand<"RecipeIngredientUpdate">();

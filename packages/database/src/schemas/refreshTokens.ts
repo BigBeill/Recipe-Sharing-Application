@@ -4,7 +4,7 @@ import { id, timestamps } from "../columnHelper";
 
 export const refreshTokensTable = pgTable('refresh_tokens', {
    id: id(),
-   userId: uuid().notNull().references((): AnyPgColumn => usersTable.id),
+   ownerId: uuid().notNull().references((): AnyPgColumn => usersTable.id),
    tokenHash: text().notNull(),
    expiresAt: timestamp().notNull(),
    ...timestamps,

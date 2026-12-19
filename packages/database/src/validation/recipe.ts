@@ -11,7 +11,7 @@ export const RecipeSelectSchema = createSelectSchema(recipesTable).pick({
    instructionList: true,
    nutrition: true,
    visibilities: true,
-});
+}).brand<"Recipe">();
 
 export const RecipeInsertSchema = createInsertSchema(recipesTable).pick({
    ownerId: true,
@@ -21,7 +21,7 @@ export const RecipeInsertSchema = createInsertSchema(recipesTable).pick({
    instructionList: true,
    nutrition: true,
    visibilities: true,
-});
+}).brand<"RecipeInsert">();
 
 export const RecipeUpdateSchema = createUpdateSchema(recipesTable).pick({
    title: true,
@@ -30,4 +30,4 @@ export const RecipeUpdateSchema = createUpdateSchema(recipesTable).pick({
    instructionList: true,
    nutrition: true,
    visibilities: true,
-}).partial();
+}).partial().brand<"RecipeUpdate">();
