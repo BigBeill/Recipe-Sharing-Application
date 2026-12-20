@@ -1,4 +1,3 @@
-// src/auth/keys.ts
 import { importPKCS8, importJWK } from 'jose';
 import { env } from '../../global/config/env.config';
 

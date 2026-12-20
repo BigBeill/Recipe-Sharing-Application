@@ -1,6 +1,6 @@
-import { t } from "elysia";
+import z from "zod";
 
-export const ValidatorIncomingAuthResetPasswordBody = t.Object({
-   password: t.String(),
-   token: t.String(),
+export const ResetPasswordApiBodySchema = z.strictObject({
+   password: z.string(),
+   token: z.string(),
 });

@@ -1,9 +1,10 @@
-import { Elysia, status, t } from 'elysia';
+import { Elysia, status } from 'elysia';
 import { authenticateMiddleware } from '../authentication.middleware';
-import { ValidatorCommonMongooseId } from '../../../common/domain/validators/mongooseId.validator';
-import { ValidatorIncomingAuthLoginBody } from './validators/login.validator';
 import type { AuthenticationService } from '../application/authentication.service';
 import { authorizeMiddleware } from '../../authorization/authorization.middleware';
+import { AuthenticationTokensSchema } from '../domain/authentication.types';
+import { UserIdSchema } from '@recipe-sharing-application/database';
+import { LoginApiBodySchema } from './validators/login.validator';
 
 export const authenticationController = new Elysia({ prefix: '/auth' })
    .use(authenticateMiddleware)
@@ -14,27 +15,24 @@ export const authenticationController = new Elysia({ prefix: '/auth' })
       async ({ body, cookie: { accessToken, refreshToken }, service }) => {
          const { name, password, rememberMe } = body;
 
-         const authResult = await service.login({ name, password, rememberMe });
+         const authenticationResult = await service.login({ name, password, rememberMe });
 
          // * set cookies for the client
          accessToken.set({
-            value: authResult.tokens.accessToken,
+            value: authenticationResult.tokens.accessToken,
             maxAge: 60 * 15 // 15 minutes in seconds
          });
          refreshToken.set({
-            value: authResult.tokens.refreshToken,
+            value: authenticationResult.tokens.refreshToken,
             ...(rememberMe && { maxAge: 60 * 60 * 24 * 30 }) // 30 days in seconds if rememberMe is true
          });
 
-         return status(200, authResult.userId);
+         return status(200, authenticationResult.clientId);
       },
       {
-         body: ValidatorIncomingAuthLoginBody,
-         cookie: t.Object({
-            accessToken: t.Optional(t.String()),
-            refreshToken: t.Optional(t.String()),
-         }),
-         response: { 200: ValidatorCommonMongooseId },
+         body: LoginApiBodySchema,
+         cookie: AuthenticationTokensSchema,
+         response: { 200: UserIdSchema },
       }
    )
 
@@ -55,14 +53,11 @@ export const authenticationController = new Elysia({ prefix: '/auth' })
             maxAge: 60 * 60 * 24 * 30 // 30 days in seconds
          });
 
-         return status(200, authResult.tokens.accessToken);
+         return status(200, { accessToken: authResult.tokens.accessToken });
       },
       {
-         cookie: t.Object({
-            accessToken: t.Optional(t.String()),
-            refreshToken: t.String(),
-         }),
-         response: { 200: t.String() }
+         cookie:AuthenticationTokensSchema,
+         response: { 200: AuthenticationTokensSchema.pick({ accessToken: true }) }
       }
    )
 
@@ -77,7 +72,7 @@ export const authenticationController = new Elysia({ prefix: '/auth' })
          return status(200, authorization.clientId);
       },
       {
-         response: { 200: ValidatorCommonMongooseId }
+         response: { 200: UserIdSchema }
       }
    )
 
@@ -85,7 +80,7 @@ export const authenticationController = new Elysia({ prefix: '/auth' })
 
    .post( '/logout',
       async ({ cookie: { accessToken, refreshToken }, service }) => {
-         await service.deleteRefreshToken(refreshToken.value);
+         await service.consumeRefreshToken(refreshToken.value);
 
          accessToken.remove();
          refreshToken.remove();
@@ -93,9 +88,6 @@ export const authenticationController = new Elysia({ prefix: '/auth' })
          return status(201);
       },
       {
-         cookie: t.Object({
-            accessToken: t.Optional(t.String()),
-            refreshToken: t.String(),
-         })
+         cookie: AuthenticationTokensSchema
       }
    )

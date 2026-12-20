@@ -41,6 +41,40 @@ export class AuthenticationService {
 
 
 
+   // function that removes all tokens from a database for a specific user. refresh tokens, reset tokens, other I add down the road. Make user sign in and request everything from scratch.
+   async cleanSavedTokens(ownerId: string): Promise<void> {
+      const results = await Promise.allSettled([
+         this.repository.deletePasswordResetTokens(ownerId),
+         this.repository.deleteRefreshTokens(ownerId),
+      ]);
+
+      const failures = results.filter((result): result is PromiseRejectedResult => result.status === "rejected");
+      
+      if (failures.length > 0) {
+         for (const failure of failures) {
+            console.error(`token cleanup failed for userId ${ownerId}:`, failure.reason);
+         }
+         throw new Error(`token cleanup failed for userId ${ownerId}`);
+      }
+   }
+
+
+
+   async consumePasswordResetToken(resetToken: string): Promise<string> {
+      const tokenHash = new Bun.CryptoHasher("sha256").update(resetToken).digest("hex");
+      const tokenRecord = await this.repository.consumePasswordResetToken(tokenHash);
+      return tokenRecord.ownerId;
+   }
+
+
+   async consumeRefreshToken(resetToken: string): Promise<string> {
+      const tokenHash = new Bun.CryptoHasher("sha256").update(resetToken).digest("hex");
+      const tokenRecord = await this.repository.consumeRefreshToken(tokenHash);
+      return tokenRecord.ownerId;
+   }
+
+
+
    async createRefreshToken(clientId: string, expiresAt?: Date): Promise<RefreshTokenType> {
       const refreshToken = generateRefreshToken();
       const tokenHash = new Bun.CryptoHasher("sha256").update(refreshToken).digest("hex");
@@ -105,33 +139,6 @@ export class AuthenticationService {
       );
 
       sendPasswordResetEmail(email, passwordResetToken);
-   }
-
-
-
-   // function that removes all tokens from a database for a specific user. refresh tokens, reset tokens, other I add down the road. Make user sign in and request everything from scratch.
-   async cleanSavedTokens(ownerId: string): Promise<void> {
-      const results = await Promise.allSettled([
-         this.repository.deletePasswordResetTokens(ownerId),
-         this.repository.deleteRefreshTokens(ownerId),
-      ]);
-
-      const failures = results.filter((result): result is PromiseRejectedResult => result.status === "rejected");
-      
-      if (failures.length > 0) {
-         for (const failure of failures) {
-            console.error(`token cleanup failed for userId ${ownerId}:`, failure.reason);
-         }
-         throw new Error(`token cleanup failed for userId ${ownerId}`);
-      }
-   }
-
-
-
-   async consumePasswordResetToken(resetToken: string): Promise<string> {
-      const tokenHash = new Bun.CryptoHasher("sha256").update(resetToken).digest("hex");
-      const tokenRecord = await this.repository.consumePasswordResetToken(tokenHash);
-      return tokenRecord.ownerId;
    }
 
 

@@ -1,10 +1,10 @@
 import Elysia, { status } from "elysia";
-import { ValidatorIncomingAuthRequestPasswordResetBody } from "./validators/requestPasswordReset.validator";
-import { ValidatorIncomingAuthResetPasswordBody } from "./validators/resetPassword.validator";
 import type { AuthenticationService } from "../application/authentication.service";
 import { container } from "../../../container";
 import { asValue } from "awilix";
 import type { UsersService } from "../../users/application/users.service";
+import { ResetPasswordApiBodySchema } from "./validators/resetPassword.validator";
+import { RequestPasswordResetApiBodySchema } from "./validators/requestPasswordReset.validator";
 
 export const passwordController = new Elysia({ prefix: '/password' })
    .derive({ as: 'scoped' }, async () => {
@@ -21,7 +21,7 @@ export const passwordController = new Elysia({ prefix: '/password' })
          return status(201);
       },
       {
-         body: ValidatorIncomingAuthRequestPasswordResetBody,
+         body: RequestPasswordResetApiBodySchema,
       }
    )
 
@@ -33,6 +33,6 @@ export const passwordController = new Elysia({ prefix: '/password' })
          return status(201);
       },
       {
-         body: ValidatorIncomingAuthResetPasswordBody,
+         body: ResetPasswordApiBodySchema,
       }
    );

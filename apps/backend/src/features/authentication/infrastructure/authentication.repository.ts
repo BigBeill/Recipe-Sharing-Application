@@ -1,5 +1,5 @@
 import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
-import { database } from "@recipe-sharing-application/database";
+import { database, UserIdType } from "@recipe-sharing-application/database";
 import { passwordResetTokensTable, refreshTokensTable, usersTable } from "@recipe-sharing-application/database/schemas";
 import { eq, and, gt } from "drizzle-orm";
 import { PasswordHashType, PasswordResetTokenDraft, PasswordResetTokenType, RefreshTokenDraft, RefreshTokenType, ValidatedEmailType } from "../domain/authentication.types";
@@ -53,10 +53,10 @@ export class AuthenticationRepository {
 
    async createPasswordResetToken(draft: PasswordResetTokenDraft): Promise<PasswordResetTokenType> {
       const table = passwordResetTokensTable;
-      const validatedDraft = PasswordResetTokenInsertSchema.parse(draft);
+      const parsedDraft = PasswordResetTokenInsertSchema.parse(draft);
       const [record] = await database
          .insert(table)
-         .values(validatedDraft)
+         .values(parsedDraft)
          .returning({
             id: table.id,
             ownerId: table.ownerId,
@@ -81,7 +81,7 @@ export class AuthenticationRepository {
 
 
 
-   async deletePasswordResetTokens(userId: string): Promise<void> {
+   async deletePasswordResetTokens(userId: UserIdType): Promise<void> {
       const table = passwordResetTokensTable;
       await database
          .delete(table)
@@ -93,7 +93,7 @@ export class AuthenticationRepository {
 
 
 
-   async deleteRefreshTokens(userId: string): Promise<void> {
+   async deleteRefreshTokens(userId: UserIdType): Promise<void> {
       const table = refreshTokensTable;
       await database
          .delete(table)
@@ -120,7 +120,7 @@ export class AuthenticationRepository {
 
 
    //! VALUES FROM THIS REPOSITORY CONTAINS CONFIDENTIAL INFORMATION THAT SHOULD NOT BE RETURNED TO THE FRONTEND (returned object contains passwordHash)
-   async getUserPassword(id: string): Promise<PasswordHashType> {
+   async getUserPassword(userId: UserIdType): Promise<PasswordHashType> {
       const table = usersTable;
       const [record] = await database
          .select({
@@ -129,7 +129,7 @@ export class AuthenticationRepository {
          })
          .from(table)
          .where(
-            eq(table.id, id)
+            eq(table.id, userId)
          );
       if(!record) { throw new AppErrorNotFound(); }
       else { return PasswordSelectSchema.parse(record); }

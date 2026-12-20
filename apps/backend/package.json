@@ -5,6 +5,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "bun run --watch src/index.ts"
   },
+  "installConfig": { "hoistingLimits": "workspaces" },
   "dependencies": {
     "@recipe-sharing-application/database": "workspace:*",
     "@types/ms": "^2.1.0",

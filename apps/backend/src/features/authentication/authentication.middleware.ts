@@ -2,9 +2,8 @@ import { Elysia } from 'elysia';
 import { jwtVerify } from 'jose';
 import { publicKey } from './keys';
 import { env } from '../../global/config/env.config';
-import { Types } from 'mongoose';
 import { asValue } from 'awilix';
-import { container } from '../../container'; // adjust path
+import { container } from '../../container';
 import type { AuthorizationService } from '../authorization/authorization.service';
 
 
@@ -13,8 +12,8 @@ const OBJECT_ID_HEX = /^[0-9a-fA-F]{24}$/;
 
 
 
-async function readClientId(token: string | undefined): Promise<Types.ObjectId | undefined> {
-   if (!token) { return undefined }
+async function readClientId(token?: string): Promise<string | undefined> {
+   if (!token) { return undefined; }
 
    try {
       const { payload } = await jwtVerify(token, publicKey, {
@@ -23,8 +22,8 @@ async function readClientId(token: string | undefined): Promise<Types.ObjectId |
          algorithms: ['ES256'],
       });
 
-      if (!payload.sub || !OBJECT_ID_HEX.test(payload.sub)) { return undefined }
-      return new Types.ObjectId(payload.sub);
+      if (!payload.sub || !OBJECT_ID_HEX.test(payload.sub)) { return undefined; }
+      return payload.sub;
    } catch (error) {
       return undefined;
    }

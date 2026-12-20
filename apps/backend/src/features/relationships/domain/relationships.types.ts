@@ -1,8 +1,6 @@
-import type { Types } from "mongoose";
-
 export interface TypeRelationship {
-   _id: Types.ObjectId;
-   ownerId: Types.ObjectId;
-   targetId: Types.ObjectId;
+   id: string;
+   ownerId: string;
+   targetId: string;
    type: "friend" | "requestReceived" | "requestSent";
 }

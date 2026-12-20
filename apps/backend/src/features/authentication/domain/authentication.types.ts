@@ -1,3 +1,4 @@
+import { UserIdSchema } from "@recipe-sharing-application/database";
 import { EmailSelectSchema, PasswordResetTokenInsertSchema, PasswordResetTokenSelectSchema, PasswordSelectSchema, RefreshTokenInsertSchema, RefreshTokenSelectSchema } from "@recipe-sharing-application/database/validation";
 import z from "zod";
 
@@ -8,13 +9,13 @@ export const AuthenticationTokensSchema = z.object({
 export type AuthenticationTokensType = z.infer<typeof AuthenticationTokensSchema>;
 
 export const AuthenticationResponseSchema = z.object({
-   clientId: z.uuid(),
+   clientId: UserIdSchema,
    tokens: AuthenticationTokensSchema,
 }).brand<"AuthenticationResponse">();
 export type AuthenticationResponseType = z.infer<typeof AuthenticationResponseSchema>;
 
 export const JwtPayloadSchema = z.object({
-   clientId: z.uuid(),
+   clientId: UserIdSchema,
    issued: z.number().optional(),
    expires: z.number().optional(),
 }).brand<"JwtPayload">();

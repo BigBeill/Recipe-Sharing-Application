@@ -1,7 +1,7 @@
-import { t } from "elysia";
+import z from "zod";
 
-export const ValidatorIncomingAuthLoginBody = t.Object({
-   name: t.String({ minLength: 6, maxLength: 256 }),
-   password: t.String({ minLength:6, maxLength: 256 }),
-   rememberMe: t.Boolean()
+export const LoginApiBodySchema = z.strictObject({
+   name: z.string(),
+   password: z.string(),
+   rememberMe: z.boolean(),
 });

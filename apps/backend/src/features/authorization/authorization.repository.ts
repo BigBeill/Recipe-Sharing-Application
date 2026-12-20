@@ -1,11 +1,10 @@
-import type { Types } from "mongoose";
 import { FriendshipModel, type FriendshipRecord } from "../relationships/domain/friendship.schema";
 
 export class AuthorizationRepository {
 
-   async searchFriendship(userId: Types.ObjectId): Promise<FriendshipRecord[]> {
+   async searchFriendship(clientId: string): Promise<FriendshipRecord[]> {
       return FriendshipModel.find({ 
-         friendIds: { $in: [ userId ]}, 
+         friendIds: { $in: [ clientId ]}, 
       }).lean<FriendshipRecord[]>();
    }
 

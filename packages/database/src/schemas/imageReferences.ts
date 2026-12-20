@@ -1,13 +1,14 @@
-import { pgTable, pgEnum, text, uuid, index, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import { pgTable, pgEnum, text, index, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import { usersTable } from './users'
-import { id, timestamps } from '../columnHelper'
+import { id, referenceId, timestamps } from '../columnHelper'
+import { ImageReferenceIdType, UserIdType } from '../ids.types';
 
 export const ImageReferenceStatus = pgEnum('image_reference_status', ['pending', 'active', 'deleting'])
 
 export const imageReferencesTable = pgTable('image_references', {
-   id: id(),
+   id: id<ImageReferenceIdType>(),
    key: text().notNull().unique(),
-   ownerId: uuid().notNull().references((): AnyPgColumn => usersTable.id),
+   ownerId: referenceId<UserIdType>((): AnyPgColumn => usersTable.id).notNull(),
    status: ImageReferenceStatus().notNull().default('pending'),
    ...timestamps,
 }, (t) => [

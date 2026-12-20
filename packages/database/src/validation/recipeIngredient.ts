@@ -1,7 +1,7 @@
-import { createInsertSchema, createSelectSchema, createUpdateSchema } from "drizzle-orm/zod";
 import { recipeIngredientsTable } from "../schemas";
+import { insertSchemaFor, selectSchemaFor, updateSchemaFor } from "../schemaHelper";
 
-export const RecipeIngredientSelectSchema = createSelectSchema(recipeIngredientsTable).pick({
+export const RecipeIngredientSelectSchema = selectSchemaFor(recipeIngredientsTable).pick({
    id: true,
    ingredientId: true,
    recipeId: true,
@@ -9,14 +9,14 @@ export const RecipeIngredientSelectSchema = createSelectSchema(recipeIngredients
    portion: true,
 }).brand<"RecipeIngredient">();
 
-export const RecipeIngredientInsertSchema = createInsertSchema(recipeIngredientsTable).pick({
+export const RecipeIngredientInsertSchema = insertSchemaFor(recipeIngredientsTable).pick({
    ingredientId: true,
    recipeId: true,
    label: true,
    portion: true,
 }).brand<"RecipeIngredientInsert">();
 
-export const RecipeIngredientUpdateSchema = createUpdateSchema(recipeIngredientsTable).pick({
+export const RecipeIngredientUpdateSchema = updateSchemaFor(recipeIngredientsTable).pick({
    ingredientId: true,
    label: true,
    portion: true,

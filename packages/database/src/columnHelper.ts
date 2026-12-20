@@ -1,7 +1,11 @@
 import { sql } from 'drizzle-orm'
-import { timestamp, uuid } from 'drizzle-orm/pg-core'
+import { AnyPgColumn, PgTable, timestamp, UpdateDeleteAction, uuid } from 'drizzle-orm/pg-core'
 
-export const id = () => uuid().primaryKey().default(sql`uuidv7()`)
+export const id = <T extends string = string>() => uuid().primaryKey().default(sql`uuidv7()`).$type<T>();
+export const referenceId = <T extends string>(
+   column: () => AnyPgColumn,
+   actions?: { onDelete?: UpdateDeleteAction; onUpdate?: UpdateDeleteAction },
+) => uuid().references(column, actions).$type<T>();
 
 export const timestamps = {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

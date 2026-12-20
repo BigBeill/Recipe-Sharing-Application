@@ -1,5 +1,5 @@
-import { t } from "elysia";
+import z from "zod";
 
-export const ValidatorIncomingAuthRequestPasswordResetBody = t.Object({
-   email: t.String({ format: "email", maxLength: 256 }),
+export const RequestPasswordResetApiBodySchema = z.strictObject({
+   email: z.string(),
 });
