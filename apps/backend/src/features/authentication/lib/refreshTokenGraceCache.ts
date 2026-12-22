@@ -1,15 +1,15 @@
-import type { Types } from "mongoose";
+import { UserIdType } from "@recipe-sharing-application/database";
 
 type TypeGraceEntry = { 
    token: string; 
-   userId: Types.ObjectId;
+   userId: UserIdType;
    timeout: ReturnType<typeof setTimeout>;
 };
 
 class GraceCache {
    private store = new Map<string, TypeGraceEntry>();
 
-   set(oldHash: string, token: string, userId: Types.ObjectId, ttlMs: number) {
+   set(oldHash: string, token: string, userId: UserIdType, ttlMs: number) {
       
       // clear any existing timer for this key before overwriting
       this.store.get(oldHash)?.timeout && clearTimeout(this.store.get(oldHash)!.timeout);
@@ -18,7 +18,7 @@ class GraceCache {
       this.store.set(oldHash, { token, userId, timeout });
    }
 
-   get(oldHash: string): { token: string; userId: Types.ObjectId } | undefined {
+   get(oldHash: string): { token: string; userId: UserIdType } | undefined {
       const entry = this.store.get(oldHash);
       return entry ? { token: entry.token, userId: entry.userId } : undefined;
    }

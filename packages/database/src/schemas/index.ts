@@ -1,3 +1,5 @@
+export { FriendRequestRepositoryPackage } from "./friendRequests";
+export * from "./friendships";
 export * from "./imageReferences";
 export * from "./passwordResetTokens";
 export * from "./recipeIngredients";

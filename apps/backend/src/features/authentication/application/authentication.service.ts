@@ -2,13 +2,17 @@ import { verifyPassword } from "../../../common/utils/password";
 import { sendPasswordResetEmail } from '../../../externalResources/email/email.service';
 import { randomBytes } from 'node:crypto';
 import { generateRefreshToken, signAccessToken } from '../tokenSigner';
-import type { AuthenticationRepository } from "../infrastructure/authentication.repository";
+import { UnverifiedUserInformationSchema, type AuthenticationRepository, type UnverifiedUserInformationType } from "../infrastructure/authentication.repository";
 import { graceCache } from "../lib/refreshTokenGraceCache";
 import { AppErrorUnauthorized } from "../../../global/departingData/errorClasses";
 import { AuthenticationResponseSchema, AuthenticationResponseType, RefreshTokenType } from "../domain/authentication.types";
 import { PasswordResetTokenInsertSchema, RefreshTokenInsertSchema } from "@recipe-sharing-application/database/validation";
+import { UserIdType } from "@recipe-sharing-application/database";
+import z from "zod"
 
 type TypeBuildAuthResultOptions = { cachedRefreshToken: string; expiresAt?: undefined; } | { cachedRefreshToken?: undefined; expiresAt: Date };
+const AuthenticatedClientIdSchema = z.uuid().brand<"authenticatedClientId">();
+type AuthenticatedClientIdType = z.infer<typeof AuthenticatedClientIdSchema>;
 
 interface LoginParams {
    name: string, 
@@ -27,7 +31,16 @@ export class AuthenticationService {
 
 
 
-   async buildAuthenticationResponse(clientId: string, options: TypeBuildAuthResultOptions): Promise<AuthenticationResponseType> {
+   async authenticate(unverifiedUserInformation: UnverifiedUserInformationType, password: string): Promise<AuthenticatedClientIdType> {
+      const userPasswordRecord = await this.repository.getUserPassword(unverifiedUserInformation);
+      const validPassword = await verifyPassword(password, userPasswordRecord.passwordHash);
+      if(!validPassword) { throw new AppErrorUnauthorized() }
+      else { return AuthenticatedClientIdSchema.parse(userPasswordRecord.id); }
+   }
+
+
+
+   async buildAuthenticationResponse(clientId: AuthenticatedClientIdType, options: TypeBuildAuthResultOptions): Promise<AuthenticationResponseType> {
       const accessToken = await signAccessToken(clientId);
 
       return AuthenticationResponseSchema.parse({
@@ -42,7 +55,7 @@ export class AuthenticationService {
 
 
    // function that removes all tokens from a database for a specific user. refresh tokens, reset tokens, other I add down the road. Make user sign in and request everything from scratch.
-   async cleanSavedTokens(ownerId: string): Promise<void> {
+   async cleanSavedTokens(ownerId: UserIdType): Promise<void> {
       const results = await Promise.allSettled([
          this.repository.deletePasswordResetTokens(ownerId),
          this.repository.deleteRefreshTokens(ownerId),
@@ -92,13 +105,12 @@ export class AuthenticationService {
    async login(params: LoginParams): Promise<AuthenticationResponseType> {
       const { name, password, rememberMe } = params;
 
-      const userPasswordRecord = await this.repository.findUserPassword(name);
-      await verifyPassword(password, userPasswordRecord.passwordHash);
+      const authenticatedClientId = await this.authenticate(UnverifiedUserInformationSchema.parse({ name: name }), password);
 
       const oneDay = 1000  * 60 * 60 * 24 // 1 day in milliseconds
 
       const expiresAt = new Date(Date.now() + (rememberMe ? oneDay * 30 : oneDay ));
-      return this.buildAuthenticationResponse(userPasswordRecord.id, { expiresAt });
+      return this.buildAuthenticationResponse(authenticatedClientId, { expiresAt });
    }
 
 
@@ -108,15 +120,19 @@ export class AuthenticationService {
       const hashedToken = new Bun.CryptoHasher("sha256").update(refreshToken).digest("hex");
       try {
          const refreshTokenRecord = await this.repository.consumeRefreshToken(hashedToken);
+         const authenticatedClientId = AuthenticatedClientIdSchema.parse(refreshTokenRecord.ownerId);
          
-         const authenticationResponse = await this.buildAuthenticationResponse(refreshTokenRecord.ownerId, { expiresAt: refreshTokenRecord.expiresAt });
+         const authenticationResponse = await this.buildAuthenticationResponse(authenticatedClientId, { expiresAt: refreshTokenRecord.expiresAt });
          graceCache.set(hashedToken, authenticationResponse.tokens.refreshToken, refreshTokenRecord.ownerId, 5_000);
          return authenticationResponse;
       }
       catch {
          const withinGrace = graceCache.get(hashedToken);
-         if (withinGrace) { return this.buildAuthenticationResponse(withinGrace.userId, { cachedRefreshToken: withinGrace.token }); }
-         else { throw new AppErrorUnauthorized(); }
+         if (!withinGrace) { throw new AppErrorUnauthorized(); }
+         else { 
+            const authenticatedClientId = AuthenticatedClientIdSchema.parse(withinGrace.userId);
+            return this.buildAuthenticationResponse(authenticatedClientId, { cachedRefreshToken: withinGrace.token }); 
+         }
       }
    }
 

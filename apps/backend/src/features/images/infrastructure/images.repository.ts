@@ -1,18 +1,21 @@
-import { type Types } from "mongoose";
-import type { TypeImageReference } from "../domain/images.types";
-import { ModelImageReference, type RecordImageReference } from "../domain/imageReference.schema";
+import type { ImageReferenceType, } from "../domain/images.types";
 import { Protected } from "../../authorization/decorators/Protected";
-import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
 import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
 import type { AuthorizationService } from "../../authorization/authorization.service";
-import clientBucket from "../../../externalResources/database/railway/bucketClient";
+import imageBucket from "#imageBucket";
+import { database, ImageReferenceIdType } from "@recipe-sharing-application/database";
+import { imageReferencesTable } from "@recipe-sharing-application/database/schemas";
+import { ImageReferenceSelectSchema } from "@recipe-sharing-application/database/validation";
+import { and, eq } from "drizzle-orm";
+import { NotFoundError } from "elysia";
+import { ProtectedRepositoryTableFunction } from "#features/authorization/decorators/AccessControlled.function.js";
 
 interface FetchParams {
    cutoff?: Date;
    statusList?: ('active' | 'deleting' | 'pending')[]
 }
 
-export class ImagesRepository extends AccessControlled {
+export class ImagesRepository extends ProtectedRepositoryTableFunction {
 
    constructor({
       authorizationService,
@@ -25,49 +28,95 @@ export class ImagesRepository extends AccessControlled {
 
 
    @Protected
-   async create(payload: { location: 'recipes' | 'users', file: File }): Promise<RecordImageReference> {
-      const key = await clientBucket.putObject(payload.location, payload.file);
-      return await ModelImageReference.create({ key, owner: this.authorization.requireClientId(), status: 'pending' });
+   async create(payload: { location: 'recipes' | 'users', file: File }): Promise<ImageReferenceType> {
+      const table = imageReferencesTable;
+      const key = await imageBucket.putObject(payload.location, payload.file);
+      const [record] = await database
+         .insert(table)
+         .values({
+            key,
+            ownerId: this.authorization.requireClientId(),
+            status: 'pending',
+         })
+         .returning({
+            id: table.id,
+            key: table.key,
+            ownerId: table.ownerId,
+            status: table.status,
+         });
+      return ImageReferenceSelectSchema.parse(record);
    }
 
 
 
    @Protected
-   async delete(imageReference: RecordImageReference): Promise<void> {
-      //* make sure image is marked as 'deleting'
-      if (imageReference.status === 'deleting') { await this.prepareForDeletion(imageReference._id); }
+   async delete(imageReference: ImageReferenceType): Promise<void> {
+      const table = imageReferencesTable;
+      if (imageReference.status === 'deleting') { await this.prepareForDeletion(imageReference.id); }
 
-      //* delete the image from the bucket
-      try { await clientBucket.deleteObject(imageReference.key) }
+      try { await imageBucket.deleteObject(imageReference.key) }
       catch(error) {
          console.error("@/src/features/images/infrastructure/images.repository.ts --> delete(): this function failed to delete image from the railway bucket");
          throw error;
       }
 
-      //* clean up the image reference
-      await ModelImageReference.deleteOne(
-         {
-            _id: imageReference._id, 
-            owner: this.authorization.requireClientId(),
-         }
-      )
-      .orFail(() => { throw new AppErrorNotFound('imageReference'); });
+      await database
+         .delete(table)
+         .where(
+            and(
+               eq(table.ownerId, this.authorization.requireClientId()),
+               eq(table.id, imageReference.id),
+            )
+         )
    }
 
 
 
-   @Protected 
+   @Protected
    async deleteEverything(): Promise<void> {
-      await ModelImageReference.updateMany({ owner: this.authorization.requireClientId() }, { status: 'deleting' });
-      const imageReferenceList = await ModelImageReference.find({ owner: this.authorization.requireClientId(), status: 'deleting' });
-      await Promise.all(imageReferenceList.map((imageReference) => clientBucket.deleteObject(imageReference.key)));
-      await ModelImageReference.deleteMany({ owner: this.authorization.requireClientId() });
+      const table = imageReferencesTable;
+
+      const recordList = await database
+         .update(table)
+         .set({ status: 'deleting' })
+         .where(
+            eq(table.ownerId, this.authorization.requireClientId())
+         )
+         .returning({
+            id: table.id,
+            key: table.key,
+            ownerId: table.ownerId,
+            status: table.status,
+         });
+
+      await Promise.all(recordList.map((record) => { return imageBucket.deleteObject(record.key) }));
+      await database
+         .delete(table)
+         .where(
+            eq(table.ownerId, this.authorization.requireClientId())
+         );
    }
 
 
 
-   async get(imageReferenceId: Types.ObjectId): Promise<RecordImageReference> {
-      return ModelImageReference.findOne({ _id: imageReferenceId }).orFail(() => { throw new AppErrorNotFound('imageReference'); });
+   async get(imageReferenceId: ImageReferenceIdType): Promise<ImageReferenceType> {
+      const table = imageReferencesTable;
+      const [record] = await database
+         .select({
+            id: table.id,
+            key: table.key,
+            ownerId: table.ownerId,
+            status: table.status,
+         })
+         .from(table)
+         .where(
+            and(
+               eq(table.ownerId, this.authorization.requireClientId()),
+               eq(table.id, imageReferenceId),
+            )
+         );
+      if (!record) { throw new NotFoundError(); }
+      else { return ImageReferenceSelectSchema.parse(record); }
    }
 
 

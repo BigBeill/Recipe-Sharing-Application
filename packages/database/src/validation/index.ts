@@ -1,3 +1,5 @@
+export * from "./friendRequest";
+export * from "./friendship";
 export * from "./imageReference";
 export * from "./passwordResetToken";
 export * from "./recipeIngredient";

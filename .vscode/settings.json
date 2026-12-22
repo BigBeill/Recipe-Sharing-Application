@@ -20,5 +20,9 @@
         "subdocuments",
         "uuidv",
         "virtuals"
+    ],
+
+    "js/ts.preferences.autoImportSpecifierExcludeRegexes": [
+        "^zod/(v3|mini|v4/mini)$"
     ]
 }

@@ -1,11 +1,7 @@
-import type { Types } from "mongoose"
+import { ImageReferenceInsertSchema, ImageReferenceSelectSchema, ImageReferenceUpdateSchema } from "@recipe-sharing-application/database/validation";
+import { z } from "zod/v4-mini";
 
-export type TypeImageReferenceDraft = {
-   key: string,
-   owner: Types.ObjectId,
-   status: "active" | "deleting" | "pending",
-}
 
-export type TypeImageReference = TypeImageReferenceDraft & {
-   _id: Types.ObjectId,
-}
+export type ImageReferenceType = z.infer<typeof ImageReferenceSelectSchema>;
+export type ImageReferenceDraft = z.infer<typeof ImageReferenceInsertSchema>;
+export type ImageReferenceFragment = z.infer<typeof ImageReferenceUpdateSchema>;

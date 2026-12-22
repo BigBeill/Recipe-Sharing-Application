@@ -5,7 +5,9 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "bun run --watch src/index.ts"
   },
-  "installConfig": { "hoistingLimits": "workspaces" },
+  "installConfig": {
+    "hoistingLimits": "workspaces"
+  },
   "dependencies": {
     "@recipe-sharing-application/database": "workspace:*",
     "@types/ms": "^2.1.0",
@@ -27,6 +29,7 @@
   "module": "src/index.js",
   "imports": {
     "#config/*": "./src/global/config/*.ts",
-    "#features/*": "./src/features/*"
+    "#features/*": "./src/features/*",
+    "#imageBucket": "./src/externalResources/railway/bucketClient.ts"
   }
 }

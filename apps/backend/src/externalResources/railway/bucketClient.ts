@@ -40,5 +40,5 @@ const deleteObject = (key: string) => client.file(key).delete();
 
 const presign = (key: string) => client.presign(key, { expiresIn: 3600 });
 
-const clientBucket = { putObject, deleteObject, presign };
-export default clientBucket;
+const imageBucket = { putObject, deleteObject, presign };
+export default imageBucket;

@@ -1,9 +1,18 @@
-import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
-import { database, UserIdType } from "@recipe-sharing-application/database";
+import { AppErrorConflict, AppErrorNotFound } from "../../../global/departingData/errorClasses";
+import { database, UserIdSchema, UserIdType } from "@recipe-sharing-application/database";
 import { passwordResetTokensTable, refreshTokensTable, usersTable } from "@recipe-sharing-application/database/schemas";
 import { eq, and, gt } from "drizzle-orm";
 import { PasswordHashType, PasswordResetTokenDraft, PasswordResetTokenType, RefreshTokenDraft, RefreshTokenType, ValidatedEmailType } from "../domain/authentication.types";
 import { EmailSelectSchema, PasswordResetTokenInsertSchema, PasswordResetTokenSelectSchema, PasswordSelectSchema, RefreshTokenInsertSchema, RefreshTokenSelectSchema } from "@recipe-sharing-application/database/validation";
+import z from "zod";
+
+
+export const UnverifiedUserInformationSchema = z.union([
+   z.object({ id: UserIdSchema }),
+   z.object({ name: z.string() }),
+   z.object({ email: z.string() }),
+]).brand<"UnverifiedUserInformation">();
+export type UnverifiedUserInformationType = z.infer<typeof UnverifiedUserInformationSchema>;
 
 
 
@@ -104,33 +113,25 @@ export class AuthenticationRepository {
    }
 
 
-
-   //! FUNCTION RETURNS CONFIDENTIAL INFORMATION THAT SHOULD NOT BE RETURNED TO THE FRONTEND (returned object contains passwordHash)
-   async findUserPassword(name: string): Promise<PasswordHashType> {
-      const table = usersTable;
-      const [record] = await database
-         .select({ passwordHash: table.passwordHash })
-         .from(table)
-         .where(
-            eq(table.name, name)
-         );
-      return PasswordSelectSchema.parse(record);
-   }
-
-
-
    //! VALUES FROM THIS REPOSITORY CONTAINS CONFIDENTIAL INFORMATION THAT SHOULD NOT BE RETURNED TO THE FRONTEND (returned object contains passwordHash)
-   async getUserPassword(userId: UserIdType): Promise<PasswordHashType> {
+   async getUserPassword(unverifiedUserInformation: UnverifiedUserInformationType): Promise<PasswordHashType> {
       const table = usersTable;
+
+      function userLookupCondition(info: UnverifiedUserInformationType) {
+         if ("id" in info) return eq(usersTable.id, info.id);
+         if ("email" in info) return eq(usersTable.email, info.email);
+         if ("name" in info) return eq(usersTable.name, info.name);
+         throw new AppErrorConflict("Invalid resource provided for password lookup");
+      }
+
       const [record] = await database
          .select({
             id: table.id,
             passwordHash: table.passwordHash,
          })
          .from(table)
-         .where(
-            eq(table.id, userId)
-         );
+         .where(userLookupCondition(unverifiedUserInformation));
+
       if(!record) { throw new AppErrorNotFound(); }
       else { return PasswordSelectSchema.parse(record); }
    }

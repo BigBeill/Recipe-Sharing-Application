@@ -14,9 +14,14 @@
    },
    "dependencies": {
       "drizzle-orm": "catalog:",
-      "postgres": "^4.3.0"
+      "postgres": "^4.3.0",
+      "zod": "^4.6.7"
    },
    "devDependencies": {
       "drizzle-kit": "^0.31.11"
+   },
+   "imports": {
+      "#src/*": "./src/*.ts",
+      "#tables/*": "./src/tables"
    }
 }
