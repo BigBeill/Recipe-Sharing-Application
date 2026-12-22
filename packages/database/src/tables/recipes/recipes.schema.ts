@@ -1,6 +1,5 @@
-import { recipesTable } from "../schemas"
-import { insertSchemaFor, selectSchemaFor, updateSchemaFor } from "../schemaHelper";
-
+import { insertSchemaFor, selectSchemaFor, updateSchemaFor } from "#src/schemaHelper";
+import { recipesTable } from "./recipes.table";
 
 export const RecipeSelectSchema = selectSchemaFor(recipesTable).pick({
    id: true,
@@ -10,7 +9,7 @@ export const RecipeSelectSchema = selectSchemaFor(recipesTable).pick({
    imageReferenceId: true,
    instructionList: true,
    nutrition: true,
-   visibilities: true,
+   visibility: true,
 }).brand<"Recipe">();
 
 export const RecipeInsertSchema = insertSchemaFor(recipesTable).pick({
@@ -20,7 +19,7 @@ export const RecipeInsertSchema = insertSchemaFor(recipesTable).pick({
    imageReferenceId: true,
    instructionList: true,
    nutrition: true,
-   visibilities: true,
+   visibility: true,
 }).brand<"RecipeInsert">();
 
 export const RecipeUpdateSchema = updateSchemaFor(recipesTable).pick({
@@ -29,5 +28,5 @@ export const RecipeUpdateSchema = updateSchemaFor(recipesTable).pick({
    imageReferenceId: true,
    instructionList: true,
    nutrition: true,
-   visibilities: true,
+   visibility: true,
 }).partial().brand<"RecipeUpdate">();

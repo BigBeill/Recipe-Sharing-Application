@@ -1,9 +1,9 @@
 import { AnyPgColumn, jsonb, pgEnum, pgTable, varchar } from "drizzle-orm/pg-core";
-import { id, referenceId, timestamps } from "../columnHelper";
-import { usersTable } from "./users";
-import { imageReferencesTable } from "./imageReferences";
-import { type NutritionType } from "./nested/nutrition";
-import { ImageReferenceIdType, RecipeIdType, UserIdType } from "../ids.types";
+import { id, referenceId, timestamps } from "../../columnHelper";
+import { imageReferencesTable } from "../imageReferences/imageReferences.table";
+import { type NutritionType } from "../nested/nutrition";
+import { ImageReferenceIdType, RecipeIdType, UserIdType } from "../../ids.types";
+import { usersTable } from "../users/users.table";
 
 export const recipeVisibilities = pgEnum('recipe_visibilities', ['public', 'private', 'personal'])
 
@@ -15,6 +15,6 @@ export const recipesTable = pgTable('recipes', {
    imageReferenceId: referenceId<ImageReferenceIdType>((): AnyPgColumn => imageReferencesTable.id),
    instructionList: varchar({ length: 1024 }).array().notNull(),
    nutrition: jsonb().$type<NutritionType>(),
-   visibilities: recipeVisibilities().notNull().default('public'),
+   visibility: recipeVisibilities().notNull().default('public'),
    ...timestamps,
 });

@@ -1,13 +1,13 @@
-import { pgTable } from "drizzle-orm/pg-core";
-import { FriendRequestIdType, UserIdType } from "#src/ids.types";
-import { id, referenceId, timestamps } from "#src/columnHelper";
-import { usersTable } from "#src/schemas/users";
-import { RepositoryTablePackageType } from "#src/repositoryTableFunctions";
-import { eq, or, sql } from "drizzle-orm";
+import { insertSchemaFor, selectSchemaFor } from "#src/schemaHelper";
+import { friendRequestsTable } from "./friendRequests.table";
 
-export const friendRequestsTable = pgTable('friend_requests', {
-   id: id<FriendRequestIdType>(),
-   senderId: referenceId<UserIdType>(() => usersTable.id).notNull(),
-   receiverId: referenceId<UserIdType>(() => usersTable.id).notNull(),
-   ...timestamps,
-});
+export const FriendRequestSelectSchema = selectSchemaFor(friendRequestsTable).pick({
+   id: true,
+   senderId: true,
+   receiverId: true,
+}).brand<"FriendRequest">();
+
+export const FriendRequestInsertSchema = insertSchemaFor(friendRequestsTable).pick({
+   senderId: true,
+   receiverId: true,
+}).brand<"FriendRequestInsert">();

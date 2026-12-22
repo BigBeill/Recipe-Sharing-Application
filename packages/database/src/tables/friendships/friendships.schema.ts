@@ -1,5 +1,5 @@
-import { insertSchemaFor, selectSchemaFor } from "../schemaHelper";
-import { friendshipsTable } from "../schemas/friendships";
+import { insertSchemaFor, selectSchemaFor } from "#src/schemaHelper";
+import { friendshipsTable } from "./friendships.table";
 
 export const FriendshipSelectSchema = selectSchemaFor(friendshipsTable).pick({
    id: true,
@@ -10,4 +10,4 @@ export const FriendshipSelectSchema = selectSchemaFor(friendshipsTable).pick({
 export const FriendshipInsertSchema = insertSchemaFor(friendshipsTable).pick({
    userAId: true,
    userBId: true,
-}).brand<"FriendRequestInsert">;
+}).brand<"FriendRequestInsert">();

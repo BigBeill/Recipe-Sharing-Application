@@ -1,8 +1,8 @@
+import { id, referenceId } from "#src/columnHelper";
+import { RecipeIdType, RecipeIngredientIdType } from "#src/ids.types";
 import { AnyPgColumn, index, jsonb, numeric, pgTable, varchar } from "drizzle-orm/pg-core";
-import { recipesTable } from "./recipes";
-import { id, referenceId } from "../columnHelper";
-import { RecipePortionType } from "./nested/portion";
-import { RecipeIdType, RecipeIngredientIdType } from "../ids.types";
+import { recipesTable } from "../recipes/recipes.table";
+import { RecipePortionType } from "../nested/portion";
 
 
 export const recipeIngredientsTable = pgTable('recipe_ingredients', {

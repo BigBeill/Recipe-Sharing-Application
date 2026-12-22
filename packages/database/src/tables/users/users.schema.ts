@@ -1,5 +1,6 @@
-import { usersTable } from "../schemas/users";
-import { insertSchemaFor, selectSchemaFor, updateSchemaFor } from "../schemaHelper";
+import { insertSchemaFor, selectSchemaFor, updateSchemaFor } from "#src/schemaHelper";
+import { usersTable } from "./users.table";
+
 
 export const UserSelectSchema = selectSchemaFor(usersTable).pick({
    id: true,
@@ -24,6 +25,10 @@ export const UserUpdateSchema = updateSchemaFor(usersTable).pick({
 export const PasswordUpdateSchema = updateSchemaFor(usersTable).pick({
    passwordHash: true,
 }).brand<"PasswordHashUpdate">();
+
+export const EmailUpdateSchema = updateSchemaFor(usersTable).pick({
+   email: true,
+}).brand<"EmailUpdate">();
 
 //! Schemas that return PII (never return to the frontend)
 export const PasswordSelectSchema = selectSchemaFor(usersTable).pick({

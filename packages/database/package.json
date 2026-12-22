@@ -4,8 +4,7 @@
    "type": "module",
    "exports": {
       ".": "./src/index.ts",
-      "./schemas": "./src/schemas/index.ts",
-      "./validation": "./src/validation/index.ts"
+      "./tables": "./src/tables/index.ts"
    },
    "scripts": {
       "generate": "drizzle-kit generate",

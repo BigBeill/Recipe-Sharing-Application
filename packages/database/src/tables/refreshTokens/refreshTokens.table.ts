@@ -1,7 +1,7 @@
 import { AnyPgColumn, pgTable, text, timestamp } from "drizzle-orm/pg-core";
-import { usersTable } from "./users";
-import { id, referenceId, timestamps } from "../columnHelper";
-import { RefreshTokenIdType, UserIdType } from "../ids.types";
+import { id, referenceId, timestamps } from "../../columnHelper";
+import { RefreshTokenIdType, UserIdType } from "../../ids.types";
+import { usersTable } from "../users/users.table";
 
 export const refreshTokensTable = pgTable('refresh_tokens', {
    id: id<RefreshTokenIdType>(),

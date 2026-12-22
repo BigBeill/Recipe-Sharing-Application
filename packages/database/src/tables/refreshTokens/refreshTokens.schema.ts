@@ -1,6 +1,5 @@
-import { createInsertSchema, createSelectSchema } from "drizzle-orm/zod";
-import { refreshTokensTable } from "../schemas";
-import { insertSchemaFor, selectSchemaFor } from "../schemaHelper";
+import { insertSchemaFor, selectSchemaFor } from "#src/schemaHelper";
+import { refreshTokensTable } from "./refreshTokens.table";
 
 export const RefreshTokenSelectSchema = selectSchemaFor(refreshTokensTable).pick({
    id: true,

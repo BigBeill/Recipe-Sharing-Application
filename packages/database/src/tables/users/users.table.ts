@@ -1,7 +1,7 @@
+import { id, referenceId, timestamps } from '#src/columnHelper';
+import { ImageReferenceIdType, UserIdType } from '#src/ids.types';
 import { pgTable, varchar, text, AnyPgColumn } from 'drizzle-orm/pg-core';
-import { imageReferencesTable } from './imageReferences';
-import { id, referenceId, timestamps } from '../columnHelper';
-import { ImageReferenceIdType, UserIdType } from '../ids.types';
+import { imageReferencesTable } from '../imageReferences/imageReferences.table';
 
 export const usersTable = pgTable('users', {
    id: id<UserIdType>(),

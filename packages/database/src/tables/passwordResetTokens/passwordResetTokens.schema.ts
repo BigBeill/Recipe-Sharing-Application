@@ -1,5 +1,5 @@
-import { passwordResetTokensTable } from "../schemas";
-import { insertSchemaFor, selectSchemaFor } from "../schemaHelper";
+import { insertSchemaFor, selectSchemaFor } from "#src/schemaHelper";
+import { passwordResetTokensTable } from "./passwordResetTokens.table";
 
 export const PasswordResetTokenSelectSchema = selectSchemaFor(passwordResetTokensTable).pick({
    id: true,

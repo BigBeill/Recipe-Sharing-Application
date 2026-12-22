@@ -1,5 +1,5 @@
-import { recipeIngredientsTable } from "../schemas";
-import { insertSchemaFor, selectSchemaFor, updateSchemaFor } from "../schemaHelper";
+import { insertSchemaFor, selectSchemaFor, updateSchemaFor } from "#src/schemaHelper";
+import { recipeIngredientsTable } from "./recipeIngredients.table";
 
 export const RecipeIngredientSelectSchema = selectSchemaFor(recipeIngredientsTable).pick({
    id: true,

@@ -1,9 +1,7 @@
-import { AnyPgColumn, pgTable, text } from "drizzle-orm/pg-core";
-import { id, referenceId, timestamps } from "../columnHelper";
-import { FriendshipIdType, UserIdType } from "../ids.types";
-import { usersTable } from "./users";
-
-
+import { id, referenceId, timestamps } from "#src/columnHelper";
+import { FriendshipIdType, UserIdType } from "#src/ids.types";
+import { AnyPgColumn, pgTable } from "drizzle-orm/pg-core";
+import { usersTable } from "../users/users.table";
 
 export const friendshipsTable = pgTable('friendships', {
    id: id<FriendshipIdType>(),

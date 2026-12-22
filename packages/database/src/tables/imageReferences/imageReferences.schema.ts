@@ -1,7 +1,5 @@
-import { imageReferencesTable, ImageReferenceStatus } from "../schemas/imageReferences";
-import { insertSchemaFor, selectSchemaFor, updateSchemaFor } from "../schemaHelper";
-
-export { ImageReferenceStatus };
+import { insertSchemaFor, selectSchemaFor, updateSchemaFor } from "#src/schemaHelper";
+import { imageReferencesTable } from "./imageReferences.table";
 
 export const ImageReferenceSelectSchema = selectSchemaFor(imageReferencesTable).pick({
    id: true,
