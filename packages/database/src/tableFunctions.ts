@@ -1,4 +1,4 @@
-import { and, asc, eq, type InferInsertModel, type InferSelectModel, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, inArray, isNull, lt, ne, or, type InferInsertModel, type InferSelectModel, type SQL } from "drizzle-orm";
 import { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import z from "zod";
 import { database } from "./postgres.config";
@@ -7,13 +7,21 @@ import { UserIdType } from "./ids.types";
 const UseUuidSchema = z.uuid();
 type UseUuidType = z.infer<typeof UseUuidSchema>;
 
-type FindOptions = { where?: SQL; orderBy?: SQL; limit?: number; offset?: number };
-
 type Access = { clientId?: UserIdType; friendIds: Promise<UserIdType[]> };
 type AccessRule = (access: Access) => SQL | Promise<SQL | undefined>;
 
-type BaseTable = PgTable & { id: PgColumn };
+export type BaseTable = PgTable & { id: PgColumn };
 type TableRecord<T extends BaseTable> = InferSelectModel<T>;
+
+const operators = { and, asc, desc, eq, gt, ilike, inArray, isNull, lt, ne, or };
+type Query<T extends BaseTable> = (table: T, op: typeof operators) => SQL | undefined;
+
+type FindOptions<T extends BaseTable> = {
+   where?: Query<T>;
+   orderBy?: Query<T>;
+   limit?: number;
+   offset?: number;
+};
 
 export type RepositoryPackageType<T extends BaseTable> = {
    table: T;
@@ -26,11 +34,17 @@ export type RepositoryPackageType<T extends BaseTable> = {
    insertValues: (access: Access) => Partial<InferInsertModel<T>>;
 };
 
-export abstract class RepositoryTableFunctions<T extends BaseTable> {
-   protected abstract readonly repositoryPackage: RepositoryPackageType<T>;
+export class tableFunctions<T extends BaseTable> {
+   protected readonly repositoryPackage: RepositoryPackageType<T>;
    protected readonly clientId?: UserIdType = undefined;
    protected readonly getFriendIdList: () => Promise<UserIdType[]> = async () => [];
    private access(): Access { return { clientId: this.clientId, friendIds: this.getFriendIdList() }; }
+
+   constructor(repositoryPackage: RepositoryPackageType<T>, overrideOptions?: { clientId?: UserIdType, getFriendsIdList?: () => Promise<UserIdType[]> }) {
+      this.repositoryPackage = repositoryPackage;
+      if (overrideOptions?.clientId != undefined) { this.clientId = overrideOptions.clientId; }
+      if (overrideOptions?.getFriendsIdList) { this.getFriendIdList = overrideOptions?.getFriendsIdList; }
+   }
 
    private toRecord(row: unknown) { return this.repositoryPackage.selectSchema.parse(row) as TableRecord<T>; }
    private async resolveAccess(rule: AccessRule): Promise<SQL> {
@@ -39,25 +53,25 @@ export abstract class RepositoryTableFunctions<T extends BaseTable> {
       return condition;
    }
 
-   async findMany({ where, orderBy, limit = 50, offset = 0 }: FindOptions = {}): Promise<TableRecord<T>[]> {
+   async find({ where, orderBy, limit = 50, offset = 0 }: FindOptions<T> = {}): Promise<TableRecord<T>[]> {
       const readAccess = await this.resolveAccess(this.repositoryPackage.readAccess);
       const recordList = await database
          .select()
          .from(this.repositoryPackage.table as BaseTable)
-         .where(and(readAccess, where))
-         .orderBy(orderBy ?? asc(this.repositoryPackage.table.id))
+         .where(and(readAccess, where?.(this.repositoryPackage.table, operators)))
+         .orderBy(orderBy?.(this.repositoryPackage.table, operators) ?? asc(this.repositoryPackage.table.id))
          .offset(offset)
          .limit(limit);
       return recordList.map((record) => { return this.toRecord(record); })
    }
 
-   async findOne(id: UseUuidType): Promise<TableRecord<T>> {
-      const [record] = await this.findMany({ where: eq(this.repositoryPackage.table.id, id), limit: 1 });
+   async get(id: UseUuidType): Promise<TableRecord<T>> {
+      const [record] = await this.find({ where: (table, { eq }) => { return eq(table.id, id) } });
       if (!record) { throw new Error(); }
       return record;
    }
 
-   async insertOne(values: Partial<InferInsertModel<T>>): Promise<TableRecord<T>> {
+   async insert(values: typeof this.repositoryPackage.insertSchema): Promise<TableRecord<T>> {
       if (!this.repositoryPackage.insertSchema) { throw new Error("this table cannot insert") }
       const draft = {
          ...(this.repositoryPackage.insertSchema.parse(values) as Record<string, unknown>),
@@ -70,7 +84,7 @@ export abstract class RepositoryTableFunctions<T extends BaseTable> {
       return this.toRecord(record);
    }
 
-   async updateOne(id: UseUuidType, values: Partial<InferInsertModel<T>>): Promise<TableRecord<T>> {
+   async update(id: UseUuidType, values: Partial<InferInsertModel<T>>): Promise<TableRecord<T>> {
       if (!this.repositoryPackage.updateSchema) { throw new Error("This table can't be updated"); }
       const writeAccess = await this.resolveAccess(this.repositoryPackage.writeAccess ?? this.repositoryPackage.readAccess);
       const [record] = await database
@@ -82,18 +96,20 @@ export abstract class RepositoryTableFunctions<T extends BaseTable> {
       else { return this.toRecord(record); }
    }
 
-   async deleteOne(id: UseUuidType): Promise<TableRecord<T>> {
+   async deleteOne({ where }: FindOptions<T> = {}): Promise<TableRecord<T>> {
       const deleteAccess = await this.resolveAccess(this.repositoryPackage.deleteAccess ?? this.repositoryPackage.writeAccess ?? this.repositoryPackage.readAccess);
       const [deleted] = await database
          .delete(this.repositoryPackage.table as PgTable)
-         .where(and(deleteAccess, eq(this.repositoryPackage.table.id, id)))
+         .where(and(deleteAccess, where?.(this.repositoryPackage.table, operators)))
          .returning() as Record<string, unknown>[];;
-      if (!deleted) { throw new Error(); }
+      if (!deleted) { throw  Error(); }
       else { return this.toRecord(deleted); }
    }
 
-   async deleteMany(where: SQL): Promise<void> {
+   async deleteMany({ where }: FindOptions<T> = {}): Promise<void> {
       const deleteAccess = await this.resolveAccess(this.repositoryPackage.deleteAccess ?? this.repositoryPackage.writeAccess ?? this.repositoryPackage.readAccess);
-      await database.delete(this.repositoryPackage.table).where(and(deleteAccess, where));
+      await database
+         .delete(this.repositoryPackage.table)
+         .where(and(deleteAccess, where?.(this.repositoryPackage.table, operators)));
    }
 }

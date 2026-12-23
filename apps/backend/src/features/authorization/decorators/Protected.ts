@@ -1,6 +1,6 @@
 import { AppErrorNotFound, AppErrorUnauthorized } from "../../../global/departingData/errorClasses";
 import type { AuthorizationService } from "../authorization.service";
-import type { AccessControlled } from "./AccessControlled.function";
+import type { AccessControlled } from "./ProtectedRepositoryDatabaseFunctions";
 
 type RequireAccessControlled<This> = This extends AccessControlled ? unknown : "@Protected can only be used in a class that extends AccessControlled";
 

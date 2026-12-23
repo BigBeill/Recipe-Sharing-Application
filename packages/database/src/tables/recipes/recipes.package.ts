@@ -1,4 +1,4 @@
-import { RepositoryPackageType } from "#src/repositoryTableFunctions";
+import { RepositoryPackageType } from "#src/tableFunctions";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { recipesTable } from "./recipes.table";
 import { RecipeInsertSchema, RecipeSelectSchema, RecipeUpdateSchema } from "./recipes.schema";

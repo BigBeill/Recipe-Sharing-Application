@@ -8,7 +8,7 @@ import type { TypeImageReference } from "../../images/domain/images.types";
 import type { TypePaginatedList } from "../../../common/domain/types.common";
 import { Reauthenticate } from "../../authorization/decorators/Reauthenticate";
 import type { AuthorizationService, ReauthenticationProof } from "../../authorization/authorization.service";
-import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
+import { AccessControlled } from "../../authorization/decorators/ProtectedRepositoryDatabaseFunctions";
 import type { RelationshipsService } from "../../relationships/application/relationships.service";
 import { hashPassword } from "../../../common/utils/password";
 import type { AuthenticationService } from "../../authentication/application/authentication.service";

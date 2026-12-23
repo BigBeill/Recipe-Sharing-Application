@@ -26,6 +26,8 @@ export * from "./refreshTokens/refreshTokens.package";
 export * from "./refreshTokens/refreshTokens.schema";
 export * from "./refreshTokens/refreshTokens.table";
 
+export * from "./users/email.package";
+export * from "./users/password.package";
 export * from "./users/users.package";
 export * from "./users/users.schema";
 export * from "./users/users.table";

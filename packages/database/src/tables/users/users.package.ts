@@ -1,4 +1,4 @@
-import { RepositoryPackageType } from "#src/repositoryTableFunctions";
+import { RepositoryPackageType } from "#src/tableFunctions";
 import { eq, sql } from "drizzle-orm";
 import { usersTable } from "./users.table";
 import { UserInsertSchema, UserSelectSchema, UserUpdateSchema } from "./users.schema";

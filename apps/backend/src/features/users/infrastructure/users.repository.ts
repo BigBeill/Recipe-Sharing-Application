@@ -4,7 +4,7 @@ import { UserModel, type UserRecord } from "../domain/user.schema";
 import type { TypeUserDraft } from "../domain/users.types";
 import type { TypePaginatedList } from "../../../common/domain/types.common";
 import { Protected } from "../../authorization/decorators/Protected";
-import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
+import { AccessControlled } from "../../authorization/decorators/ProtectedRepositoryDatabaseFunctions";
 import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
 import type { AuthorizationService } from "../../authorization/authorization.service";
 

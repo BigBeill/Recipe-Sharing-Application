@@ -3,19 +3,18 @@ import { Protected } from "../../authorization/decorators/Protected";
 import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
 import type { AuthorizationService } from "../../authorization/authorization.service";
 import imageBucket from "#imageBucket";
-import { database, ImageReferenceIdType } from "@recipe-sharing-application/database";
-import { imageReferencesTable } from "@recipe-sharing-application/database/schemas";
-import { ImageReferenceSelectSchema } from "@recipe-sharing-application/database/validation";
+import { database, ImageReferenceIdType, tableFunctions } from "@recipe-sharing-application/database";
 import { and, eq } from "drizzle-orm";
-import { NotFoundError } from "elysia";
-import { ProtectedRepositoryTableFunction } from "#features/authorization/decorators/AccessControlled.function.js";
+import { ProtectedRepository } from "../../authorization/decorators/ProtectedRepository";
+import { imageReferencesRepositoryPackage, imageReferencesTable } from "@recipe-sharing-application/database/tables";
 
 interface FetchParams {
    cutoff?: Date;
    statusList?: ('active' | 'deleting' | 'pending')[]
 }
 
-export class ImagesRepository extends ProtectedRepositoryTableFunction {
+export class ImagesRepository extends ProtectedRepository {
+   private readonly imageReferencesTableFunctions: tableFunctions<typeof imageReferencesTable>;
 
    constructor({
       authorizationService,
@@ -23,27 +22,17 @@ export class ImagesRepository extends ProtectedRepositoryTableFunction {
       authorizationService: AuthorizationService,
    }) {
       super({ authorizationService });
+      this.imageReferencesTableFunctions = new tableFunctions(imageReferencesRepositoryPackage);
    }
 
 
 
    @Protected
    async create(payload: { location: 'recipes' | 'users', file: File }): Promise<ImageReferenceType> {
-      const table = imageReferencesTable;
       const key = await imageBucket.putObject(payload.location, payload.file);
-      const [record] = await database
-         .insert(table)
-         .values({
-            key,
-            ownerId: this.authorization.requireClientId(),
-            status: 'pending',
-         })
-         .returning({
-            id: table.id,
-            key: table.key,
-            ownerId: table.ownerId,
-            status: table.status,
-         });
+      const record = this.imageReferencesTableFunctions.insert({ key });
+
+      const table = imageReferencesTable;
       return ImageReferenceSelectSchema.parse(record);
    }
 

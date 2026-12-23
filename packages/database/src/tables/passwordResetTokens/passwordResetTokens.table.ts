@@ -1,8 +1,8 @@
 import { AnyPgColumn, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { id, referenceId, timestamps } from "../../columnHelper";
-import { PasswordResetTokenIdType, UserIdType } from "../../ids.types";
 import { usersTable } from "../users/users.table";
-
+import { UserIdType } from "../users/users.schema";
+import { PasswordResetTokenIdType } from "./passwordResetTokens.schema";
 
 export const passwordResetTokensTable = pgTable ('password_reset_tokens', {
    id: id<PasswordResetTokenIdType>(),

@@ -2,7 +2,7 @@ import type { ImagesRepository } from "../infrastructure/images.repository";
 import type { Types } from "mongoose";
 import type { TypeImageReference } from "../domain/images.types";
 import { Reauthenticate } from "../../authorization/decorators/Reauthenticate";
-import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
+import { AccessControlled } from "../../authorization/decorators/ProtectedRepositoryDatabaseFunctions";
 import type { AuthorizationService, ReauthenticationProof } from "../../authorization/authorization.service";
 
 

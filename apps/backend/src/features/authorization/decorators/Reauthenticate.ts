@@ -1,6 +1,6 @@
 import { AppErrorUnauthorized } from "../../../global/departingData/errorClasses";
 import type { AuthorizationService, ReauthenticationProof } from "../authorization.service";
-import type { AccessControlled } from "./AccessControlled.function";
+import type { AccessControlled } from "./ProtectedRepositoryDatabaseFunctions";
 
 type RequireAccessControlled<This> = This extends AccessControlled ? unknown : "@Reauthenticate can only be used in a class that extends AccessControlled";
 

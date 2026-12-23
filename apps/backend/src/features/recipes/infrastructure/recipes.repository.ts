@@ -3,7 +3,7 @@ import { escapeRegex } from "../../../common/utils/filter";
 import { ModelRecipe, type RecordRecipe } from "../domain/recipe.schema";
 import type { TypePaginatedList } from "../../../common/domain/types.common";
 import { Protected } from "../../authorization/decorators/Protected";
-import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
+import { AccessControlled } from "../../authorization/decorators/ProtectedRepositoryDatabaseFunctions";
 import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
 import type { TypeUnsavedRecipe } from "../domain/recipes.types";
 

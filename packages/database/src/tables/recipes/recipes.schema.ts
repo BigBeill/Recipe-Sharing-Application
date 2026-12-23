@@ -1,5 +1,10 @@
 import { insertSchemaFor, selectSchemaFor, updateSchemaFor } from "#src/schemaHelper";
+import z from "zod";
 import { recipesTable } from "./recipes.table";
+import { IdSchema } from "../../global.schemas";
+
+export const RecipeIdSchema = IdSchema.brand<"RecipeId">();
+export type RecipeIdType = z.infer<typeof RecipeIdSchema>;
 
 export const RecipeSelectSchema = selectSchemaFor(recipesTable).pick({
    id: true,

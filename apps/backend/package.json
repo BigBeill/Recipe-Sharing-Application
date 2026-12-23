@@ -30,6 +30,7 @@
   "imports": {
     "#config/*": "./src/global/config/*.ts",
     "#features/*": "./src/features/*",
-    "#imageBucket": "./src/externalResources/railway/bucketClient.ts"
+    "#imageBucket": "./src/externalResources/railway/bucketClient.ts",
+    "#errorClasses": "./src/global/departingData/errorClasses.ts"
   }
 }

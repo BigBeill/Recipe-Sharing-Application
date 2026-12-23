@@ -1,6 +1,6 @@
 import type { Types } from "mongoose";
 import { FriendRequestModel, type FriendRequestRecord } from "../domain/friendRequest.schema";
-import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
+import { AccessControlled } from "../../authorization/decorators/ProtectedRepositoryDatabaseFunctions";
 import { Protected } from "../../authorization/decorators/Protected";
 import { FriendshipModel, type FriendshipRecord } from "../domain/friendship.schema";
 import type { TypeRelationship } from "../domain/relationships.types";

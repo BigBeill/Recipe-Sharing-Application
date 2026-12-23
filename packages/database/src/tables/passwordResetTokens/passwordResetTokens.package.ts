@@ -1,4 +1,4 @@
-import { RepositoryPackageType } from "#src/repositoryTableFunctions";
+import { RepositoryPackageType } from "#src/tableFunctions";
 import { sql } from "drizzle-orm";
 import { passwordResetTokensTable } from "./passwordResetTokens.table";
 import { PasswordResetTokenInsertSchema, PasswordResetTokenSelectSchema } from "./passwordResetTokens.schema";

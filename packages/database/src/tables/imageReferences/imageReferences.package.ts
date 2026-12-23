@@ -1,4 +1,4 @@
-import { RepositoryPackageType } from "#src/repositoryTableFunctions";
+import { RepositoryPackageType } from "#src/tableFunctions";
 import { eq, sql } from "drizzle-orm";
 import { imageReferencesTable } from "./imageReferences.table";
 import { ImageReferenceInsertSchema, ImageReferenceSelectSchema, ImageReferenceUpdateSchema } from "./imageReferences.schema";

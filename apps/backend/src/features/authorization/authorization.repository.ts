@@ -1,27 +1,23 @@
 import { FriendshipType } from "#features/relationships/domain/relationships.types.js";
-import { database, UserIdType } from "@recipe-sharing-application/database";
-import { friendshipsTable } from "@recipe-sharing-application/database/schemas";
-import { FriendshipSelectSchema } from "@recipe-sharing-application/database/validation";
-import { eq, or } from "drizzle-orm";
+import { tableFunctions, UserIdType } from "@recipe-sharing-application/database";
+import { friendshipRepositoryPackage, friendshipsTable } from "@recipe-sharing-application/database/tables";
 
 export class AuthorizationRepository {
+   private readonly friendshipsTableFunctions: tableFunctions<typeof friendshipsTable>;
+
+   constructor() {
+      this.friendshipsTableFunctions = new tableFunctions(friendshipRepositoryPackage);
+   }
 
    async searchFriendships(clientId: UserIdType): Promise<FriendshipType[]> {
-      const table = friendshipsTable;
-      const recordList = await database
-         .select({
-            id: table.id,
-            userAId: table.userAId,
-            userBId: table.userBId,
-         })
-         .from(table)
-         .where(
-            or(
+      const recordList = await this.friendshipsTableFunctions.find({
+         where: (table, { or, eq }) => { 
+            return or(
                eq(table.userAId, clientId),
                eq(table.userBId, clientId),
-            )
-         )
-      return recordList.map((record) => { return FriendshipSelectSchema.parse(record); });
+            ); }
+      });
+      return recordList;
    }
 
 }

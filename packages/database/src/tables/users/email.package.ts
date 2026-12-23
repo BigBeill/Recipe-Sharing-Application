@@ -1,4 +1,4 @@
-import { RepositoryPackageType } from "#src/repositoryTableFunctions"
+import { RepositoryPackageType } from "#src/tableFunctions"
 import { sql } from "drizzle-orm"
 import { usersTable } from "./users.table"
 import { EmailSelectSchema, EmailUpdateSchema } from "./users.schema";

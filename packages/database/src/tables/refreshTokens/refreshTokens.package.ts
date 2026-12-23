@@ -1,4 +1,4 @@
-import { RepositoryPackageType } from "#src/repositoryTableFunctions";
+import { RepositoryPackageType } from "#src/tableFunctions";
 import { sql } from "drizzle-orm";
 import { refreshTokensTable } from "./refreshTokens.table";
 import { RefreshTokenInsertSchema, RefreshTokenSelectSchema } from "./refreshTokens.schema";

@@ -1,4 +1,4 @@
-import { RepositoryPackageType } from "#src/repositoryTableFunctions";
+import { RepositoryPackageType } from "#src/tableFunctions";
 import { eq, or, sql } from "drizzle-orm";
 import { friendshipsTable } from "./friendships.table";
 import { FriendshipInsertSchema, FriendshipSelectSchema } from "./friendships.schema";

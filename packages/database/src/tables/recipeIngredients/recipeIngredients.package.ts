@@ -1,4 +1,4 @@
-import { RepositoryPackageType } from "#src/repositoryTableFunctions";
+import { RepositoryPackageType } from "#src/tableFunctions";
 import { sql } from "drizzle-orm";
 import { recipeIngredientsTable } from "./recipeIngredients.table";
 import { RecipeIngredientInsertSchema, RecipeIngredientSelectSchema, RecipeIngredientUpdateSchema } from "./recipeIngredients.schema";

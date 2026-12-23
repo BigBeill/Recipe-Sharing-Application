@@ -6,7 +6,7 @@ import type { Types } from "mongoose";
 import type { RecordRecipe } from "../domain/recipe.schema";
 import type { TypePaginatedList } from "../../../common/domain/types.common";
 import type { AuthorizationService, ReauthenticationProof } from "../../authorization/authorization.service";
-import { AccessControlled } from "../../authorization/decorators/AccessControlled.function";
+import { AccessControlled } from "../../authorization/decorators/ProtectedRepositoryDatabaseFunctions";
 import { Reauthenticate } from "../../authorization/decorators/Reauthenticate";
 import type { ClassRecipeIngredient } from "../../ingredients/domain/ingredient.class";
 import type { ClassFields } from "../../../common/utils/classes";
