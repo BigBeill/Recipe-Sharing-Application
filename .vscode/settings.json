@@ -28,9 +28,10 @@
 
    "editor.fontFamily": "'Script MT Bold', 'Script MT', monospace",
    "editor.fontWeight": "normal",
-   "editor.fontSize": 16,
+   "editor.fontSize": 14,
    "editor.lineHeight": 1.6,
    "terminal.integrated.fontFamily": "monospace",
 
-   "js/ts.preferences.importModuleSpecifier": "project-relative"
+   "js/ts.preferences.importModuleSpecifier": "project-relative",
+   "js/ts.suggest.classMemberSnippets.enabled": false
 }
