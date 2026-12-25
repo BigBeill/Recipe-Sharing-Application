@@ -1,12 +1,12 @@
 import type { ImagesRepository } from "../infrastructure/images.repository";
-import type { Types } from "mongoose";
-import type { TypeImageReference } from "../domain/images.types";
 import { Reauthenticate } from "../../authorization/decorators/Reauthenticate";
-import { AccessControlled } from "../../authorization/decorators/ProtectedRepositoryDatabaseFunctions";
 import type { AuthorizationService, ReauthenticationProof } from "../../authorization/authorization.service";
+import { ProtectedRepository } from "../../authorization/decorators/ProtectedRepository";
+import { ImageReferenceIdType, imageReferencesTable } from "@recipe-sharing-application/database/tables";
+import { ImageReferenceType } from "../domain/images.types";
 
 
-export class ImagesService extends AccessControlled {
+export class ImagesService extends ProtectedRepository {
    private readonly repository: ImagesRepository;
 
    constructor({
@@ -22,27 +22,14 @@ export class ImagesService extends AccessControlled {
 
 
 
-   async claimImage(imageReferenceId: Types.ObjectId): Promise<TypeImageReference> {
+   async claimImage(imageReferenceId: ImageReferenceIdType): Promise<ImageReferenceType> {
       return await this.repository.updateImageReferenceStatus(imageReferenceId, 'active');
    }
 
 
 
-   async deleteExpiredImages(ttlMs: number): Promise<void> {
-      const cutoff = new Date(Date.now() - ttlMs);
-
-      const candidates = await this.repository.searchImageReference({ statusList: ["deleting", "pending"], cutoff })
-
-      for (const imageRecord of candidates) {
-         await this.repository.delete(imageRecord);
-      }
-   }
-
-
-
-   async delete(imageReferenceId: Types.ObjectId): Promise<void> {
-      const imageRecord = await this.repository.prepareForDeletion(imageReferenceId);
-      await this.repository.delete(imageRecord);
+   async delete(imageReferenceId: ImageReferenceIdType): Promise<void> {
+      await this.repository.delete(imageReferenceId);
    }
 
 
@@ -54,22 +41,22 @@ export class ImagesService extends AccessControlled {
 
 
 
-   async presign(imageReferenceId: Types.ObjectId): Promise<string> {
+   async presign(imageReferenceId: ImageReferenceIdType): Promise<string> {
       const imageRecord = await this.repository.get(imageReferenceId);
       return this.repository.sign(imageRecord);
    }
 
 
 
-   async pushImage(payload: { location: 'recipes' | 'users', file: File }): Promise<TypeImageReference> {
+   async pushImage(payload: { location: 'recipes' | 'users', file: File }): Promise<ImageReferenceType> {
       return this.repository.create(payload);
    }
 
 
 
-   async replace({ outdatedImageReferenceId, newImageReference }: { outdatedImageReferenceId: Types.ObjectId | undefined, newImageReference: TypeImageReference }): Promise<TypeImageReference> {
+   async replace({ outdatedImageReferenceId, newImageReference }: { outdatedImageReferenceId: ImageReferenceIdType | undefined, newImageReference: ImageReferenceType }): Promise<ImageReferenceType> {
       if (outdatedImageReferenceId) {
-         const outdatedImageReference = await this.repository.prepareForDeletion(outdatedImageReferenceId);
+         const outdatedImageReference = await this.repository.get(outdatedImageReferenceId);
 
          if (outdatedImageReference.key === newImageReference.key) { 
             console.warn("@/src/features/images/application/images.service.ts --> replace(): Image being replaced shared a key with the replacing image, replace() should not have been called");

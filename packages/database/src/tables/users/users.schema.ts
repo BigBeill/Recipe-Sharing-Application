@@ -1,9 +1,9 @@
 import { insertSchemaFor, selectSchemaFor, updateSchemaFor } from "#src/schemaHelper";
 import z from "zod";
-import { IdSchema } from "../../ids.types";
 import { usersTable } from "./users.table";
+import { IdSchema } from "#src/global.schemas";
 
-const UserIdSchema = IdSchema.brand<"UserId">();
+export const UserIdSchema = IdSchema.brand<"UserId">();
 export type UserIdType = z.infer<typeof UserIdSchema>;
 
 export const UserSelectSchema = selectSchemaFor(usersTable).pick({

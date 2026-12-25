@@ -1,9 +1,14 @@
 import { sql } from "drizzle-orm";
 import { passwordResetTokensTable } from "./passwordResetTokens.table";
 import { PasswordResetTokenInsertSchema, PasswordResetTokenSelectSchema } from "./passwordResetTokens.schema";
-import tableGateway, { InsertValuesRule } from "../../tableGateway";
+import TableGateway, { InsertValuesRule } from "../../tableGateway";
 
-export default class passwordResetTokensTableGateway extends tableGateway<typeof passwordResetTokensTable> {
+export class PasswordResetTokensTableGateway extends TableGateway<
+   typeof passwordResetTokensTable,
+   typeof PasswordResetTokenSelectSchema,
+   typeof PasswordResetTokenInsertSchema,
+   undefined
+> {
    protected readonly table = passwordResetTokensTable
 
    protected readonly readAccessRule = () => { return sql`true`; };

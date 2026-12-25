@@ -1,11 +1,10 @@
+import { MeasuresTable, NutrientAmountsTable, NutrientsTable } from "@recipe-sharing-application/database/canadianNutrientFile";
 import type { TypePaginatedList } from "../../../common/domain/types.common";
-import postgresConnection from "../../../../../../packages/database/postgres.config";
-import { postgresQueryBuilder } from "../../../../../../packages/database/queryBuilder.postgreDatabase";
 import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
 import type { TypeNutrition } from "../../recipes/domain/recipes.types";
 import { ClassIngredient } from "../domain/ingredient.class";
 import type { TypeIngredientConversion, TypeIngredientGroup } from "../domain/ingredients.types";
-import { breakupMeasureDescription, calculateTrueConversionFactorValue } from "./ingredients.mapper";
+import { breakupMeasureDescription, calculateTrueConversionFactorValue } from "./recipeIngredients.mapper";
 
 interface SearchGroupParams {
    description?: string,
@@ -22,48 +21,63 @@ interface SearchIngredientParams {
 
 export class IngredientsRepository {
 
+   private readonly measuresTable = new MeasuresTable();
+   private readonly nutrientAmountsTable = new NutrientAmountsTable();
+   private readonly nutrientsTable = new NutrientsTable();
 
 
-   async getBaseNutrition(ingredient_id: number): Promise<TypeNutrition> {
-      const { list } = await postgresQueryBuilder(`SELECT nutrient_id, value FROM nutrient_amount`, {
-         where: [
-            { column: 'food_id', operation: '=', value: ingredient_id.toString() },
-            { column: 'nutrient_id', operation: 'IN', value: [203, 204, 205, 208, 269, 291, 306, 307, 601] }
-         ],
-         order: { column: 'nutrient_id', direction: 'ASC' }
+
+   async getBaseNutrition(ingredientId: number): Promise<TypeNutrition> {
+      const nutrientList = await this.nutrientAmountsTable.find({ 
+         where:  (table, { and, eq, or }) => {
+            return and(
+               eq(table.foodId, ingredientId),
+               or(
+                  eq(table.nutrientId, 203),
+                  eq(table.nutrientId, 204),
+                  eq(table.nutrientId, 205),
+                  eq(table.nutrientId, 208),
+                  eq(table.nutrientId, 269),
+                  eq(table.nutrientId, 291),
+                  eq(table.nutrientId, 306),
+                  eq(table.nutrientId, 307),
+                  eq(table.nutrientId, 601),
+               )
+            )
+         }
       });
 
-      // make sure all nutrientRows have been found, if any are missing set them to 0
-      if (!list[0] || list[0].nutrient_id != 203) { list.splice(0, 0, { nutrient_id: '203', value: '0' } ); }
-      if (!list[1] || list[1].nutrient_id != 204) list.splice(1, 0, { nutrient_id: '204', value: '0' } );
-      if (!list[2] || list[2].nutrient_id != 205) list.splice(2, 0, { nutrient_id: '205', value: '0' } );
-      if (!list[3] || list[3].nutrient_id != 208) list.splice(3, 0, { nutrient_id: '208', value: '0' } );
-      if (!list[4] || list[4].nutrient_id != 269) list.splice(4, 0, { nutrient_id: '269', value: '0' } );
-      if (!list[5] || list[5].nutrient_id != 291) list.splice(5, 0, { nutrient_id: '291', value: '0' } );
-      if (!list[6] || list[6].nutrient_id != 306) list.splice(6, 0, { nutrient_id: '306', value: '0' } );
-      if (!list[7] || list[7].nutrient_id != 307) list.splice(7, 0, { nutrient_id: '307', value: '0' } );
-      if (!list[8]) list.splice(8, 0, { nutrient_id: '601', value: '0' } );
+      //? make sure all nutrientRows have been found, if any are missing set them to 0
+      if (!nutrientList[0] || nutrientList[0].nutrientId != 203) { nutrientList.splice(0, 0, { nutrientId: 203, value: 0, foodId: ingredientId } ); }
+      if (!nutrientList[1] || nutrientList[1].nutrientId != 204) nutrientList.splice(1, 0, { nutrientId: 204, value: 0, foodId: ingredientId } );
+      if (!nutrientList[2] || nutrientList[2].nutrientId != 205) nutrientList.splice(2, 0, { nutrientId: 205, value: 0, foodId: ingredientId } );
+      if (!nutrientList[3] || nutrientList[3].nutrientId != 208) nutrientList.splice(3, 0, { nutrientId: 208, value: 0, foodId: ingredientId } );
+      if (!nutrientList[4] || nutrientList[4].nutrientId != 269) nutrientList.splice(4, 0, { nutrientId: 269, value: 0, foodId: ingredientId } );
+      if (!nutrientList[5] || nutrientList[5].nutrientId != 291) nutrientList.splice(5, 0, { nutrientId: 291, value: 0, foodId: ingredientId } );
+      if (!nutrientList[6] || nutrientList[6].nutrientId != 306) nutrientList.splice(6, 0, { nutrientId: 306, value: 0, foodId: ingredientId } );
+      if (!nutrientList[7] || nutrientList[7].nutrientId != 307) nutrientList.splice(7, 0, { nutrientId: 307, value: 0, foodId: ingredientId } );
+      if (!nutrientList[8]) nutrientList.splice(8, 0, { nutrientId: 601, value: 0, foodId: ingredientId } );
 
       // convert each nutrient from 100 grams to 1 gram
-      for (const row of list) { row.value = Number(row.value) / 100; }
-
+      for (const nutrient of nutrientList) { nutrient.value = nutrient.value ?? 0 / 100; }
 
       return {
-         calories: Number(list[3]!.value),
-         fat: Number(list[1]!.value),
-         cholesterol: Number(list[8]!.value),
-         sodium: Number(list[7]!.value),
-         potassium: Number(list[6]!.value),
-         carbohydrates: Number(list[2]!.value),
-         fibre: Number(list[5]!.value),
-         sugar: Number(list[4]!.value),
-         protein: Number(list[0]!.value),
+         calories: Number(nutrientList[3]!.value),
+         fat: Number(nutrientList[1]!.value),
+         cholesterol: Number(nutrientList[8]!.value),
+         sodium: Number(nutrientList[7]!.value),
+         potassium: Number(nutrientList[6]!.value),
+         carbohydrates: Number(nutrientList[2]!.value),
+         fibre: Number(nutrientList[5]!.value),
+         sugar: Number(nutrientList[4]!.value),
+         protein: Number(nutrientList[0]!.value),
       }
    }
 
 
 
-   async getConversion(food_id: number, measure_id: number): Promise<TypeIngredientConversion> {
+   async getConversion(foodId: number, measureId: number): Promise<TypeIngredientConversion> {
+      const measuresList = await this.measuresTable.get(measureId);
 
       // get the measure information from postgres
       const measureDescriptionList = await postgresConnection.query( 'SELECT description FROM measure WHERE _id = $1 LIMIT 1', [measure_id ] );

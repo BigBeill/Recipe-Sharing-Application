@@ -1,13 +1,8 @@
 import { FriendshipType } from "#features/relationships/domain/relationships.types.js";
-import { tableFunctions, UserIdType } from "@recipe-sharing-application/database";
-import { friendshipRepositoryPackage, friendshipsTable } from "@recipe-sharing-application/database/tables";
+import { FriendshipsTable, UserIdType } from "@recipe-sharing-application/database/tables";
 
 export class AuthorizationRepository {
-   private readonly friendshipsTableFunctions: tableFunctions<typeof friendshipsTable>;
-
-   constructor() {
-      this.friendshipsTableFunctions = new tableFunctions(friendshipRepositoryPackage);
-   }
+   private readonly friendshipsTableFunctions = new FriendshipsTable();
 
    async searchFriendships(clientId: UserIdType): Promise<FriendshipType[]> {
       const recordList = await this.friendshipsTableFunctions.find({

@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-export const RecipePortionObject = {
+export const RecipePortionSchema = {
    portionId: z.number().nonnegative(),
    amount: z.number().nonnegative(),
 }
 
-export type RecipePortionType = z.infer<typeof RecipePortionObject>;
+export type RecipePortionType = z.infer<typeof RecipePortionSchema>;

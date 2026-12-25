@@ -3,7 +3,7 @@ import z from "zod";
 import { IdSchema } from "../../global.schemas";
 import { recipeIngredientsTable } from "./recipeIngredients.table";
 
-const RecipeIngredientIdSchema = IdSchema.brand<"IngredientId">();
+export const RecipeIngredientIdSchema = IdSchema.brand<"IngredientId">();
 export type RecipeIngredientIdType = z.infer<typeof RecipeIngredientIdSchema>;
 
 export const RecipeIngredientSelectSchema = selectSchemaFor(recipeIngredientsTable).pick({

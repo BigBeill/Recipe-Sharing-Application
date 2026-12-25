@@ -1,9 +1,14 @@
 import { eq, sql } from "drizzle-orm";
 import { usersTable } from "./users.table";
 import { UserInsertSchema, UserSelectSchema, UserUpdateSchema } from "./users.schema";
-import tableGateway, { AccessRule } from "../../tableGateway";
+import TableGateway, { AccessRule } from "../../tableGateway";
 
-export default class emailsTableGateway extends tableGateway<typeof usersTable> {
+export class UsersTableGateway extends TableGateway<
+   typeof usersTable,
+   typeof UserSelectSchema,
+   typeof UserInsertSchema,
+   typeof UserUpdateSchema
+> {
    protected readonly table = usersTable;
 
    protected readonly readAccessRule = () => { return sql`true`; }

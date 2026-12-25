@@ -1,10 +1,15 @@
 import { eq, or, sql } from "drizzle-orm";
 import { friendshipsTable } from "./friendships.table";
 import { FriendshipInsertSchema, FriendshipSelectSchema } from "./friendships.schema";
-import tableGateway, { AccessRule, InsertValuesRule } from "../../tableGateway";
+import TableGateway, { AccessRule, InsertValuesRule } from "../../tableGateway";
 
 
-export default class friendshipsTableGateway extends tableGateway<typeof friendshipsTable> {
+export class FriendshipsTableGateway extends TableGateway<
+   typeof friendshipsTable,
+   typeof FriendshipSelectSchema,
+   typeof FriendshipInsertSchema,
+   undefined
+> {
    protected readonly table = friendshipsTable;
 
    protected readonly readAccessRule: AccessRule = (access) => {

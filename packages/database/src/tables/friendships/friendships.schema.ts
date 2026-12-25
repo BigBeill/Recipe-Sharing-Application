@@ -3,8 +3,8 @@ import z from "zod";
 import { IdSchema } from "../../global.schemas";
 import { friendshipsTable } from "./friendships.table";
 
-const friendshipIdSchema = IdSchema.brand<"FriendshipId">();
-export type friendshipIdType = z.infer<typeof friendshipIdSchema>;
+export const FriendshipIdSchema = IdSchema.brand<"FriendshipId">();
+export type FriendshipIdType = z.infer<typeof FriendshipIdSchema>;
 
 export const FriendshipSelectSchema = selectSchemaFor(friendshipsTable).pick({
    id: true,

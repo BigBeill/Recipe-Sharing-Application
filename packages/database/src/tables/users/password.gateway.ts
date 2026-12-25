@@ -1,11 +1,16 @@
 import { sql } from "drizzle-orm"
 import { usersTable } from "./users.table"
 import { PasswordSelectSchema, PasswordUpdateSchema } from "./users.schema";
-import tableGateway from "../../tableGateway";
+import TableGateway from "../../tableGateway";
 
 //! Nothing here should ever reach the client, any repo setup to use this must be protected for authentication use only
 //! DLP should be setup to prevent any objects branded as "password" do not get sent to client
-export default class emailsTableGateway extends tableGateway<typeof usersTable> {
+export class PasswordsTableGateway extends TableGateway<
+   typeof usersTable,
+   typeof PasswordSelectSchema,
+   undefined,
+   typeof PasswordUpdateSchema
+> {
    protected readonly table = usersTable;
 
    protected readonly readAccessRule = () => { return sql`true`; }

@@ -1,9 +1,14 @@
 import { sql } from "drizzle-orm";
 import { refreshTokensTable } from "./refreshTokens.table";
 import { RefreshTokenInsertSchema, RefreshTokenSelectSchema } from "./refreshTokens.schema";
-import tableGateway from "../../tableGateway";
+import TableGateway from "../../tableGateway";
 
-export default class refreshTokensTableGateway extends tableGateway<typeof refreshTokensTable> {
+export class RefreshTokensTableGateway extends TableGateway<
+   typeof refreshTokensTable,
+   typeof RefreshTokenSelectSchema,
+   typeof RefreshTokenInsertSchema,
+   undefined
+> {
    protected readonly table = refreshTokensTable;
 
    protected readonly readAccessRule = () => { return sql`true`; }

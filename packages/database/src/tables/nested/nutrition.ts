@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const NutritionObject = z.object({
+export const NutritionSchema = z.object({
    calories: z.number().nonnegative(),
    fat: z.number().nonnegative(),
    cholesterol: z.number().nonnegative(),
@@ -12,4 +12,4 @@ export const NutritionObject = z.object({
    protein: z.number().nonnegative(),
 });
 
-export type NutritionType = z.infer<typeof NutritionObject>;
+export type NutritionType = z.infer<typeof NutritionSchema>;

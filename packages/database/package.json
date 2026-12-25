@@ -1,10 +1,10 @@
 {
    "name": "@recipe-sharing-application/database",
-   "private": true,
    "type": "module",
    "exports": {
       ".": "./src/index.ts",
-      "./tables": "./src/tables/index.ts"
+      "./tables": "./src/tables/index.ts",
+      "./canadianNutrientFile": "./src/canadianNutrientFile/index.ts"
    },
    "scripts": {
       "generate": "drizzle-kit generate",

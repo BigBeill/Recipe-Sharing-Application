@@ -1,9 +1,9 @@
 import type { AuthorizationRepository } from "./authorization.repository";
 import type { AuthenticationService } from "../authentication/application/authentication.service";
 import { AppErrorUnauthorized } from "../../global/departingData/errorClasses";
-import { UserIdSchema, UserIdType } from "@recipe-sharing-application/database";
 import { FriendshipType } from "#features/relationships/domain/relationships.types.js";
 import { UnverifiedUserInformationSchema } from "#features/authentication/infrastructure/authentication.repository.js";
+import { UserIdType } from "@recipe-sharing-application/database/tables";
 
 declare const reauthenticationProof: unique symbol;
 export type ReauthenticationProof = { readonly [reauthenticationProof]: true };

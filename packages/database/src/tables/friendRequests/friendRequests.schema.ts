@@ -3,7 +3,7 @@ import z from "zod";
 import { friendRequestsTable } from "./friendRequests.table";
 import { IdSchema } from "../../global.schemas";
 
-const friendRequestIdSchema = IdSchema.brand<"FriendRequestId">();
+export const friendRequestIdSchema = IdSchema.brand<"FriendRequestId">();
 export type FriendRequestIdType = z.infer<typeof friendRequestIdSchema>;
 
 export const FriendRequestSelectSchema = selectSchemaFor(friendRequestsTable).pick({
@@ -13,6 +13,5 @@ export const FriendRequestSelectSchema = selectSchemaFor(friendRequestsTable).pi
 }).brand<"FriendRequest">();
 
 export const FriendRequestInsertSchema = insertSchemaFor(friendRequestsTable).pick({
-   senderId: true,
    receiverId: true,
 }).brand<"FriendRequestInsert">();

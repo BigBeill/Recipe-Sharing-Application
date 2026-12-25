@@ -3,8 +3,8 @@ import z from "zod";
 import { imageReferencesTable } from "./imageReferences.table";
 import { IdSchema } from "../../global.schemas";
 
-export const imageReferenceIdSchema = IdSchema.brand<"ImageReferenceId">();
-export type ImageReferenceIdType = z.infer<typeof imageReferenceIdSchema>;
+export const ImageReferenceIdSchema = IdSchema.brand<"ImageReferenceId">();
+export type ImageReferenceIdType = z.infer<typeof ImageReferenceIdSchema>;
 
 export const ImageReferenceSelectSchema = selectSchemaFor(imageReferencesTable).pick({
    id: true,
@@ -15,7 +15,6 @@ export const ImageReferenceSelectSchema = selectSchemaFor(imageReferencesTable).
 
 export const ImageReferenceInsertSchema = insertSchemaFor(imageReferencesTable).pick({
    key: true,
-   ownerId: true,
    status: true,
 }).brand<"ImageReferenceInsert">();
 

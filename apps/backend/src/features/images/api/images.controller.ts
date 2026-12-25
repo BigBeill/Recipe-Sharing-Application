@@ -1,9 +1,9 @@
 import Elysia, { status } from "elysia"
 import { authenticateMiddleware } from "../../authentication/authentication.middleware";
-import { ValidatorCommonImageReference } from "../domain/validators/imageReference.validator";
 import { ValidatorIncomingImagesUploadBody } from "./validators/upload.validator";
 import { authorizeMiddleware } from "../../authorization/authorization.middleware";
 import type { ImagesService } from "../application/images.service";
+import { ImageReferenceSelectSchema } from "@recipe-sharing-application/database/tables";
 
 export const imagesController = new Elysia({ prefix: '/images' })
    .use(authenticateMiddleware)
@@ -20,6 +20,6 @@ export const imagesController = new Elysia({ prefix: '/images' })
       },
       {
          body: ValidatorIncomingImagesUploadBody,
-         response: { 201: ValidatorCommonImageReference },
+         response: { 201: ImageReferenceSelectSchema },
       }
    )

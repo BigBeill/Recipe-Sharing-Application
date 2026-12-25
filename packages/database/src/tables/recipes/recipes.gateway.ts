@@ -1,15 +1,21 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 import { recipesTable } from "./recipes.table";
 import { RecipeInsertSchema, RecipeSelectSchema, RecipeUpdateSchema } from "./recipes.schema";
-import tableGateway, { AccessRule, InsertValuesRule } from "../../tableGateway";
+import TableGateway, { AccessRule, InsertValuesRule } from "../../tableGateway";
 
-export default class recipesTableGateway extends tableGateway<typeof recipesTable> {
+export class RecipesTableGateway extends TableGateway<
+   typeof recipesTable,
+   typeof RecipeSelectSchema,
+   typeof RecipeInsertSchema,
+   typeof RecipeUpdateSchema
+   > {
    protected readonly table = recipesTable;
 
    protected readonly readAccessRule: AccessRule = async (access) => {
+      const friendsIdList = await access.getFriendIdList();
       return or(
          eq(recipesTable.visibility, 'public'),
-         and(eq(recipesTable.visibility, 'private'), inArray(recipesTable.ownerId, (await access.friendIds))),
+         and(eq(recipesTable.visibility, 'private'), inArray(recipesTable.ownerId, (friendsIdList))),
          and(),
       );
    }

@@ -1,9 +1,14 @@
 import { sql } from "drizzle-orm";
 import { recipeIngredientsTable } from "./recipeIngredients.table";
 import { RecipeIngredientInsertSchema, RecipeIngredientSelectSchema, RecipeIngredientUpdateSchema } from "./recipeIngredients.schema";
-import tableGateway from "../../tableGateway";
+import TableGateway from "../../tableGateway";
 
-export default class recipeIngredientsTableGateway extends tableGateway<typeof recipeIngredientsTable> {
+export class RecipeIngredientsTableGateway extends TableGateway<
+   typeof recipeIngredientsTable,
+   typeof RecipeIngredientSelectSchema,
+   typeof RecipeIngredientInsertSchema,
+   typeof RecipeIngredientUpdateSchema
+> {
    protected readonly table = recipeIngredientsTable;
 
    protected readonly readAccessRule = () => { return sql`true`; }

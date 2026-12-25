@@ -1,10 +1,15 @@
 import { eq, sql } from "drizzle-orm";
 import { imageReferencesTable } from "./imageReferences.table";
 import { ImageReferenceInsertSchema, ImageReferenceSelectSchema, ImageReferenceUpdateSchema } from "./imageReferences.schema";
-import tableGateway, { AccessRule, InsertValuesRule } from "../../tableGateway";
+import TableGateway, { AccessRule, InsertValuesRule } from "../../tableGateway";
 
 
-export default class imageReferencesTableGateway extends tableGateway<typeof imageReferencesTable> {
+export class ImageReferencesTableGateway extends TableGateway<
+   typeof imageReferencesTable,
+   typeof ImageReferenceSelectSchema,
+   typeof ImageReferenceInsertSchema,
+   typeof ImageReferenceUpdateSchema
+> {
    protected readonly table = imageReferencesTable;
 
    protected readonly readAccessRule: AccessRule = () => { return sql`true`; };
