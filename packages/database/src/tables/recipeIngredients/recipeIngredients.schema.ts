@@ -12,7 +12,8 @@ export const RecipeIngredientSelectSchema = selectSchemaFor(recipeIngredientsTab
    recipeId: true,
    label: true,
    portion: true,
-}).brand<"RecipeIngredient">();
+}).brand<"RecipeIngredientSelect">();
+export type RecipeIngredientType = z.infer<typeof RecipeIngredientSelectSchema>;
 
 export const RecipeIngredientInsertSchema = insertSchemaFor(recipeIngredientsTable).pick({
    ingredientId: true,
@@ -20,9 +21,4 @@ export const RecipeIngredientInsertSchema = insertSchemaFor(recipeIngredientsTab
    label: true,
    portion: true,
 }).brand<"RecipeIngredientInsert">();
-
-export const RecipeIngredientUpdateSchema = updateSchemaFor(recipeIngredientsTable).pick({
-   ingredientId: true,
-   label: true,
-   portion: true,
-}).partial().brand<"RecipeIngredientUpdate">();
+export type RecipeIngredientDraft = z.input<typeof RecipeIngredientInsertSchema>;

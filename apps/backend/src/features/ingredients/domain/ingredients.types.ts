@@ -1,11 +1,12 @@
-export interface TypeIngredientConversion {
-   food_id: number
-   measure_id: number,
-   measure_description: string,
-   value: number
-}
+import { FoodGroupsSelectSchema, FoodSelectSchema } from "@recipe-sharing-application/database/canadianNutrientFile";
+import z from "zod";
 
-export interface TypeIngredientGroup {
-   _id: number;
-   description: string;
+export type foodType = z.infer<typeof FoodSelectSchema>;
+export type foodGroupType = z.infer<typeof FoodGroupsSelectSchema>
+
+export interface IngredientConversionType {
+   foodId: number
+   measureId: number,
+   measureDescription: string,
+   value: number
 }

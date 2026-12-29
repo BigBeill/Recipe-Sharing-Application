@@ -1,10 +1,9 @@
-import { MeasuresTable, NutrientAmountsTable, NutrientsTable } from "@recipe-sharing-application/database/canadianNutrientFile";
-import type { TypePaginatedList } from "../../../common/domain/types.common";
+import { ConversionFactorsTable, FoodGroupsTable, FoodsTable, MeasuresTable, NutrientAmountsTable, NutrientsTable } from "@recipe-sharing-application/database/canadianNutrientFile";
 import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
-import type { TypeNutrition } from "../../recipes/domain/recipes.types";
-import { ClassIngredient } from "../domain/ingredient.class";
-import type { TypeIngredientConversion, TypeIngredientGroup } from "../domain/ingredients.types";
+import type { foodGroupType, foodType, IngredientConversionType } from "../domain/ingredients.types";
 import { breakupMeasureDescription, calculateTrueConversionFactorValue } from "./recipeIngredients.mapper";
+import { PaginatedListType } from "@recipe-sharing-application/database";
+import { NutritionType } from "@recipe-sharing-application/database/tables";
 
 interface SearchGroupParams {
    description?: string,
@@ -14,20 +13,23 @@ interface SearchGroupParams {
 
 interface SearchIngredientParams {
    description?: string,
-   food_group_id?: number;
+   foodGroupId?: number;
    skip?: number,
    limit?: number,
 }
 
 export class IngredientsRepository {
 
+   private readonly conversionFactorTable = new ConversionFactorsTable();
+   private readonly foodGroupsTable = new FoodGroupsTable();
+   private readonly foodsTable = new FoodsTable();
    private readonly measuresTable = new MeasuresTable();
    private readonly nutrientAmountsTable = new NutrientAmountsTable();
    private readonly nutrientsTable = new NutrientsTable();
 
 
 
-   async getBaseNutrition(ingredientId: number): Promise<TypeNutrition> {
+   async getBaseNutrition(ingredientId: number): Promise<NutritionType> {
       const nutrientList = await this.nutrientAmountsTable.find({ 
          where:  (table, { and, eq, or }) => {
             return and(
@@ -76,95 +78,96 @@ export class IngredientsRepository {
 
 
 
-   async getConversion(foodId: number, measureId: number): Promise<TypeIngredientConversion> {
-      const measuresList = await this.measuresTable.get(measureId);
+   async getConversion(foodId: number, measureId: number): Promise<IngredientConversionType> {
+      const measure = await this.measuresTable.get(measureId);
+      const { number: measureDescriptionNumber, string: measureDescriptionString } = breakupMeasureDescription(measure.description);
+      if (measureDescriptionString === 'g') { return { foodId, measureId, value: 1, measureDescription: 'g' }; } //? if the unit is grams just return with a value of 1(everything is already measured in grams)
 
-      // get the measure information from postgres
-      const measureDescriptionList = await postgresConnection.query( 'SELECT description FROM measure WHERE _id = $1 LIMIT 1', [measure_id ] );
-      if (!measureDescriptionList.rows[0]) { throw new AppErrorNotFound('measureDescription'); }
-      const { number, string } = breakupMeasureDescription(measureDescriptionList.rows[0].description);
-      if (string === 'g') { return { food_id, measure_id, value: 1, measure_description: 'g' }; } // if the unit is grams just return with a value of 1(everything is already measured in grams)
-
-      // get the conversion factor information from postgres
-      const conversionFactorValueList = await postgresConnection.query( 'SELECT value FROM conversion_factor WHERE food_id = $1 AND measure_id = $2 LIMIT 1', [ food_id, measure_id ] );
-      if (!conversionFactorValueList.rows[0]) { throw new AppErrorNotFound('ingredients.repository.getConversion ran into and issue finding conversion_factor with food_id: ' + food_id + ' and measure_id: ' + measure_id); }
+      //* get the conversion factor information from postgres
+      const conversionFactorList = await this.conversionFactorTable.find({
+         where: (table, { and, eq }) => {
+            return and(
+               eq(table.foodId, foodId),
+               eq(table.measureId, measureId),
+            )
+         }
+      });
+      if (conversionFactorList.length == 0) { throw new AppErrorNotFound('ingredients.repository.getConversion ran into and issue finding conversion_factor with food_id: ' + foodId + ' and measure_id: ' + measureId); }
       
-      return { food_id, measure_id, value: calculateTrueConversionFactorValue(conversionFactorValueList.rows[0].value, number), measure_description: string };
+      return { 
+         foodId, 
+         measureId, 
+         value: calculateTrueConversionFactorValue(conversionFactorList[0].value,  measureDescriptionNumber), 
+         measureDescription: measureDescriptionString };
    }
 
 
 
-   async getMeasureDescription(measure_id: number): Promise<string> {
-      const measureDescriptionList = await postgresConnection.query('SELECT description FROM measure WHERE _id = $1 LIMIT 1', [ measure_id ]);
-      if (!measureDescriptionList.rows[0]) { throw new AppErrorNotFound("ingredients.repository.getMeasureDescription could not find measure_id: " + measure_id) }
-      return measureDescriptionList.rows[0].description;
+   async getMeasureDescription(measureId: number): Promise<string> {
+      const measure = await this.measuresTable.get(measureId);
+      return measure.description;
    }
 
 
 
-   async getIngredient (_id: number): Promise<ClassIngredient> {
-      const { rows } = await postgresConnection.query('SELECT description FROM food WHERE _id = $1 LIMIT 1', [ _id ]);
-      if (!rows[0]) { throw new AppErrorNotFound("ingredients.repository.getIngredient could not find _id: " + _id) }
-      return new ClassIngredient({_id, description: rows[0].description })
+   async getIngredient (foodId: number): Promise<foodType> {
+      const food = await this.foodsTable.get(foodId);
+      return food;
    }
 
 
-
-   async searchGroup ({ description, skip = 0, limit }: SearchGroupParams): Promise<TypePaginatedList<TypeIngredientGroup>> {
-      const { list, count } = await postgresQueryBuilder<TypeIngredientGroup & { count: number }>('SELECT * FROM food_group', {
-         where: [
-            description && { column: 'description', operation: 'ILIKE', value: `%${description}%` },
-         ].filter(Boolean) as { column: string; operation: string; value: string; }[],
-         skip,
+   
+   async searchFoodGroup ({ description, skip = 0, limit }: SearchGroupParams): Promise<PaginatedListType<foodGroupType>> {
+      const foodGroupPaginatedList = this.foodGroupsTable.find({
+         where: (table, { ilike }) => {  
+            if (description !== undefined) { ilike(table.description, description) }
+         },
+         offset: skip,
          limit,
          includeCount: true,
       });
-
-      return { list, count: count!, firstItemIndex: skip };
+      return foodGroupPaginatedList;
    }
 
 
 
-   async  searchIngredient ({ description, food_group_id, skip = 0, limit }: SearchIngredientParams): Promise<TypePaginatedList<ClassIngredient>> {
-      const descriptionConditionList = (description?.trim().split(/\s+/) ?? []).filter(Boolean).map((entry) => {
-         return { column: 'description', operation: 'ILIKE', value: `%${ entry }%` };
-      });
-      const { list, count } = await postgresQueryBuilder<ClassIngredient>('SELECT _id, description FROM food', { 
-         where: [
-            ...descriptionConditionList,
-            ...(food_group_id ? [{ column: 'food_group_id', operation: '=', value: `${food_group_id}` }] : []),
-         ],
-         skip: skip,
-         limit: limit,
-         includeCount: true
-      });
-      return { list, count: count!, firstItemIndex: skip };
-   }
-
-
-
-   async searchConversionOption (food_id: number, { skip = 0, limit }: { skip?: number, limit?: number } ): Promise<TypePaginatedList<TypeIngredientConversion>> {
-
-      // get a list of all possible conversionFactors from the conversion_factor table
-      const { list: incompleteConversionFactorList, count } = await postgresQueryBuilder('SELECT food_id, measure_id, value FROM conversion_factor', {
-         where: [
-            { column: 'food_id', operation: '=', value: food_id.toString() }
-         ],
-         skip,
+   async  searchFood ({ description, foodGroupId, skip = 0, limit }: SearchIngredientParams): Promise<PaginatedListType<foodType>> {
+      const descriptionList = (description?.trim().split(/\s+/) ?? []).filter(Boolean)
+      const foodPaginatedList = await this.foodsTable.find({
+         where: (table, { and, ilike, eq }) => {
+            const conditionList = descriptionList.map((descriptionSegment) => {  return ilike(table.description, descriptionSegment); });
+            return and(
+               foodGroupId ? eq(table.foodGroupId, foodGroupId) : undefined,
+               ...conditionList
+            );
+         },
+         offset: skip,
          limit,
-         includeCount: true
+         includeCount: true,
       });
+      return foodPaginatedList;
+   }
 
-      // attach the measure_description field to each item inside conversionFactorList
-      const conversionFactorListList = await Promise.all(incompleteConversionFactorList.map(async conversionFactor => {
-         const { rows } = await postgresConnection.query('SELECT description FROM measure WHERE _id = $1 LIMIT 1', [ conversionFactor.measure_id ]);
-         if (!rows[0]) { throw new AppErrorNotFound('ingredients.repository.searchConversionOptions ran into an issue finding measure with _id: ' + conversionFactor.measure_id); }
-         const { number, string } = breakupMeasureDescription(rows[0].description);
-         const value = calculateTrueConversionFactorValue(conversionFactor.value, number);
-         return { ...conversionFactor, value, measure_description: string } as TypeIngredientConversion;
+
+
+   async searchConversionOption (foodId: number, { skip = 0, limit }: { skip?: number, limit?: number } ): Promise<PaginatedListType<IngredientConversionType>> {
+      const conversionFactorList = await this.conversionFactorTable.find({
+         where: (table, { eq }) => { return eq(table.foodId, foodId) },
+         offset: skip,
+         limit,
+         includeCount: true,
+      });
+      const ingredientConversionList = await Promise.all(conversionFactorList.itemList.map(async (conversionFactor) => {
+         const [measure] = await this.measuresTable.find({
+            where: (table, { eq }) => { return eq(table.id, conversionFactor.measureId) },
+            limit: 1
+         });
+         if(!measure) { throw new AppErrorNotFound(`could not find measure with id: ${ conversionFactor.measureId }`); }
+         const { number: measureNumber, string: measureString } = breakupMeasureDescription(measure.description);
+         const value = calculateTrueConversionFactorValue(conversionFactor.value, measureNumber);
+         return { ...conversionFactor, value, measureDescription: measureString }
       }));
-
-      return { list: conversionFactorListList, count: count!, firstItemIndex: skip};
+      return { ...conversionFactorList, itemList: ingredientConversionList };
    }
 
 

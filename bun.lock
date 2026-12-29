@@ -20,6 +20,7 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
+        "@types/bun": "^1.5.0",
         "@types/pg": "^8.23.1",
         "bun-types": "latest",
         "drizzle-kit": "^1.0.0-rc.6",
@@ -48,10 +49,13 @@
       "name": "@recipe-sharing-application/database",
       "dependencies": {
         "drizzle-orm": "catalog:",
+        "pg": "^8.23.1",
         "postgres": "^4.3.0",
         "zod": "^4.6.7",
       },
       "devDependencies": {
+        "@types/bun": "^1.5.0",
+        "@types/pg": "^8.23.1",
         "drizzle-kit": "^0.31.11",
       },
     },
@@ -359,6 +363,8 @@
     "@tokenizer/inflate": ["@tokenizer/inflate@0.6.1", "", { "dependencies": { "debug": "^4.4.3", "strtok3": "^10.8.0", "token-types": "^6.2.0" } }, "sha512-EuqSyHdOXN61cc5/rsW6uUn1TJZJGZr56jlkUbsLwVJ6uHgvwQyFkYfOCf+zzPFAYjftPk1WeJnEhpLVvzbm1A=="],
 
     "@tokenizer/token": ["@tokenizer/token@0.3.0", "", {}, "sha512-OvjF+z51L3ov0OyAU0duzsYuvO01PH7x4t6DJx+guahgTnBHkhJdG7soQeTSFLWN3efnHyibZ4Z8l2EuWwJN3A=="],
+
+    "@types/bun": ["@types/bun@1.5.0", "", { "dependencies": { "bun-types": "1.5.0" } }, "sha512-0M9ZFP/obsQnRCvch2JAtu4i4NOCs3Joij6C/vIeAnAql2Af90NZbgrFIOY/5KCZPQ0ModYyEfF6iCD95zsawQ=="],
 
     "@types/estree": ["@types/estree@1.0.11", "", {}, "sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg=="],
 

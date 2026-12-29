@@ -20,6 +20,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/bun": "^1.5.0",
     "@types/pg": "^8.23.1",
     "bun-types": "latest",
     "drizzle-kit": "^1.0.0-rc.6"

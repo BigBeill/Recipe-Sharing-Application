@@ -1,34 +1,43 @@
 import { eq, or, sql } from "drizzle-orm";
 import { friendRequestsTable } from "./friendRequests.table";
 import { FriendRequestInsertSchema, FriendRequestSelectSchema } from "./friendRequests.schema";
-import TableGateway, { AccessRule, InsertValuesRule } from "../../tableGateway";
+import { AccessRule, IncomingDataRule, OutgoingDataRule, TableGatewayDynamic } from "../../tableGateway";
 
-export class FriendRequestsTableGateway extends TableGateway<
+export class FriendRequestsTableGateway extends TableGatewayDynamic<
    typeof friendRequestsTable,
    typeof FriendRequestSelectSchema,
    typeof FriendRequestInsertSchema,
-   undefined
+   never
 > {
    protected readonly table = friendRequestsTable;
 
-   protected readonly readAccessRule: AccessRule  = (access) => {
-      if (!access.clientId) { return sql`false`; }
+   protected readonly readAccessRule: AccessRule  = () => {
+      if (!this.clientId) { return sql`false`; }
       else {
          return or(
-            eq(this.table.senderId, access.clientId),
-            eq(this.table.receiverId, access.clientId),
+            eq(this.table.senderId, this.clientId),
+            eq(this.table.receiverId, this.clientId),
          )!;
       }
    }
-   protected readonly writeAccessRule = undefined;
-   protected readonly deleteAccessRule = undefined;
+   protected readonly writeAccessRule: AccessRule = this.readAccessRule;
+   protected readonly deleteAccessRule: AccessRule = this.writeAccessRule;
 
    protected readonly selectSchema = FriendRequestSelectSchema;
    protected readonly insertSchema = FriendRequestInsertSchema;
    protected readonly updateSchema = undefined;
 
-   protected readonly insertValues: InsertValuesRule<typeof friendRequestsTable> = (clientId) => {
-      if (!clientId) { throw new Error("Not signed in"); }
-      else { return { receiverId: clientId }; }
+   protected readonly selectMiddleware: OutgoingDataRule<typeof FriendRequestSelectSchema, typeof FriendRequestSelectSchema> = async (outgoingObject) => {
+      return outgoingObject;
    }
+   protected readonly insertMiddleware: IncomingDataRule<typeof friendRequestsTable, typeof FriendRequestInsertSchema> = async (incomingObject) => {
+      if (!this.clientId) { throw new Error("Not signed in"); }
+      else {
+         return {
+            ...incomingObject,
+            senderId: this.clientId
+         };
+      }
+   }
+   protected readonly updateMiddleware = undefined;
 }

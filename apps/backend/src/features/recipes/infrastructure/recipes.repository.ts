@@ -1,18 +1,16 @@
-import { Types } from "mongoose";
 import { escapeRegex } from "../../../common/utils/filter";
-import { ModelRecipe, type RecordRecipe } from "../domain/recipe.schema";
-import type { TypePaginatedList } from "../../../common/domain/types.common";
 import { Protected } from "../../authorization/decorators/Protected";
-import { AccessControlled } from "../../authorization/decorators/ProtectedRepositoryDatabaseFunctions";
 import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
-import type { TypeUnsavedRecipe } from "../domain/recipes.types";
+import type { RecipeDraft, RecipeType } from "../domain/recipes.types";
+import { RecipesTable, UserIdType } from "@recipe-sharing-application/database/tables";
+import { ProtectedRepository } from "../../authorization/decorators/ProtectedRepository";
 
 
 
 interface SearchParams {
    // ? recipe characteristics filters
    title?: string;
-   ownerIdList?: Types.ObjectId[];
+   ownerIdList?: UserIdType[];
    ingredientIdList?: number[];
    visibilityList: ('public' | 'private' | 'personal')[];
 
@@ -23,17 +21,16 @@ interface SearchParams {
 
 
 
-export class RecipesRepository extends AccessControlled {
+export class RecipesRepository extends ProtectedRepository {
+
+   private readonly recipesTable = new RecipesTable(this.accessInformation);
 
 
 
    @Protected
-   async create(recipe: TypeUnsavedRecipe): Promise<RecordRecipe> {
-      return await ModelRecipe.create({
-         ...recipe,
-         imageReferenceId: recipe.imageReference?._id, 
-         ownerId: this.authorization.requireClientId() 
-      });
+   async create(recipeDraft: RecipeDraft): Promise<RecipeType> {
+      const recipe = this.recipesTable.insert(recipeDraft);
+      return recipe;
    }
 
 

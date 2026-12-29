@@ -1,10 +1,9 @@
 import { eq, sql } from "drizzle-orm";
 import { imageReferencesTable } from "./imageReferences.table";
 import { ImageReferenceInsertSchema, ImageReferenceSelectSchema, ImageReferenceUpdateSchema } from "./imageReferences.schema";
-import TableGateway, { AccessRule, InsertValuesRule } from "../../tableGateway";
+import { AccessRule, IncomingDataRule, TableGatewayDynamic } from "../../tableGateway";
 
-
-export class ImageReferencesTableGateway extends TableGateway<
+export class ImageReferencesTableGateway extends TableGatewayDynamic<
    typeof imageReferencesTable,
    typeof ImageReferenceSelectSchema,
    typeof ImageReferenceInsertSchema,
@@ -12,19 +11,21 @@ export class ImageReferencesTableGateway extends TableGateway<
 > {
    protected readonly table = imageReferencesTable;
 
-   protected readonly readAccessRule: AccessRule = () => { return sql`true`; };
-   protected readonly writeAccessRule: AccessRule = (access) => {
-      if(!access.clientId) { return sql`false`; } 
-      else { return eq(imageReferencesTable.ownerId, access.clientId); }
-   };
-   protected readonly deleteAccessRule = undefined;
+   protected readonly readAccessRule: AccessRule = () => { return sql`true`; }
+   protected readonly writeAccessRule: AccessRule = () => {
+      if(!this.clientId) { return sql`false`; } 
+      else { return eq(imageReferencesTable.ownerId, this.clientId); }
+   }
+   protected readonly deleteAccessRule = () => { return sql`false`; }
    
    protected readonly selectSchema = ImageReferenceSelectSchema;
    protected readonly insertSchema = ImageReferenceInsertSchema;
    protected readonly updateSchema = ImageReferenceUpdateSchema;
+   protected readonly resolvedSchema = ImageReferenceSelectSchema;
 
-   protected readonly insertValues: InsertValuesRule<typeof imageReferencesTable> = (clientId) => {
-      if (!clientId) { throw new Error("Not signed in"); }
-      else { return { ownerId: clientId } };
+   protected readonly selectMiddleware = undefined;
+   protected readonly insertMiddleware: IncomingDataRule<typeof imageReferencesTable, typeof ImageReferenceInsertSchema> = async (incomingSchema) => {
+      return { ownerId: this.clientId }
    }
+   protected readonly updateMiddleware = undefined;
 }

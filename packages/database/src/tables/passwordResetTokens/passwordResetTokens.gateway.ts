@@ -1,13 +1,13 @@
 import { sql } from "drizzle-orm";
 import { passwordResetTokensTable } from "./passwordResetTokens.table";
 import { PasswordResetTokenInsertSchema, PasswordResetTokenSelectSchema } from "./passwordResetTokens.schema";
-import TableGateway, { InsertValuesRule } from "../../tableGateway";
+import { IncomingDataRule, OutgoingDataRule, TableGatewayDynamic } from "../../tableGateway";
 
-export class PasswordResetTokensTableGateway extends TableGateway<
+export class PasswordResetTokensTableGateway extends TableGatewayDynamic<
    typeof passwordResetTokensTable,
    typeof PasswordResetTokenSelectSchema,
    typeof PasswordResetTokenInsertSchema,
-   undefined
+   never
 > {
    protected readonly table = passwordResetTokensTable
 
@@ -19,5 +19,11 @@ export class PasswordResetTokensTableGateway extends TableGateway<
    protected readonly insertSchema = PasswordResetTokenInsertSchema;
    protected readonly updateSchema = undefined;
 
-   protected readonly insertValues: InsertValuesRule<typeof passwordResetTokensTable> = () => { return {}; }
+   protected readonly selectMiddleware: OutgoingDataRule<typeof PasswordResetTokenSelectSchema, typeof PasswordResetTokenSelectSchema> = async (incomingObject) => {
+      return incomingObject;
+   }
+   protected readonly insertMiddleware: IncomingDataRule<typeof passwordResetTokensTable, typeof PasswordResetTokenInsertSchema> = async (incomingObject) => {
+      return incomingObject;
+   }
+   protected readonly updateMiddleware = undefined;
 }

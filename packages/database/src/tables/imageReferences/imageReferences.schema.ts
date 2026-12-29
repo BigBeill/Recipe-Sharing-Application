@@ -11,13 +11,19 @@ export const ImageReferenceSelectSchema = selectSchemaFor(imageReferencesTable).
    key: true,
    ownerId: true,
    status: true,
-}).brand<"ImageReference">();
+}).brand<"ImageReferenceSelect">();
+export type ImageReferenceType = z.infer<typeof ImageReferenceSelectSchema>;
 
 export const ImageReferenceInsertSchema = insertSchemaFor(imageReferencesTable).pick({
    key: true,
    status: true,
 }).brand<"ImageReferenceInsert">();
+export type ImageReferenceDraft = z.input<typeof ImageReferenceInsertSchema>;
 
 export const ImageReferenceUpdateSchema = updateSchemaFor(imageReferencesTable).pick({
+   id: true,
    status: true,
+}).partial().required({
+   id: true
 }).brand<"ImageReferenceUpdate">();
+export type ImageUpdateSegment = z.input<typeof ImageReferenceUpdateSchema>;

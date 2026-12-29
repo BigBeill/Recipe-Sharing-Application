@@ -10,9 +10,11 @@ export const PasswordResetTokenSelectSchema = selectSchemaFor(passwordResetToken
    id: true,
    ownerId: true,
 }).brand<"PasswordResetToken">();
+export type PasswordResetTokenType = z.infer<typeof PasswordResetTokenSelectSchema>;
 
 export const PasswordResetTokenInsertSchema = insertSchemaFor(passwordResetTokensTable).pick({
    ownerId: true,
    tokenHash: true,
    expiresAt: true,
 }).brand<"PasswordResetTokenInsert">();
+export type PasswordResetTokenDraft = z.infer<typeof PasswordResetTokenInsertSchema>;

@@ -11,8 +11,10 @@ export const FriendshipSelectSchema = selectSchemaFor(friendshipsTable).pick({
    userAId: true,
    userBId: true,
 }).brand<"FriendRequest">();
+export type friendshipType = z.infer<typeof FriendshipSelectSchema>;
 
 export const FriendshipInsertSchema = insertSchemaFor(friendshipsTable).pick({
    userAId: true,
    userBId: true,
 }).brand<"FriendRequestInsert">();
+export type FriendshipDraft = z.infer<typeof FriendshipInsertSchema>;

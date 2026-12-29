@@ -1,8 +1,8 @@
 import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { credentials } from "./credentials";
+import { postgresCredentials } from "./credentials";
 
-const postgresConnectionPool = new Pool(credentials);
+const postgresConnectionPool = new Pool(postgresCredentials);
 
 postgresConnectionPool.on("error", (error) => {
    console.error("PostgreSQL pool client error:", error.message);

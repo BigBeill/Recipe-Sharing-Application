@@ -2,6 +2,8 @@ import { insertSchemaFor, selectSchemaFor, updateSchemaFor } from "#src/schemaHe
 import z from "zod";
 import { recipesTable } from "./recipes.table";
 import { IdSchema } from "../../global.schemas";
+import { RecipeIngredientInsertSchema, RecipeIngredientSelectSchema } from "../recipeIngredients/recipeIngredients.schema";
+import { ImageReferenceSelectSchema } from "../imageReferences/imageReferences.schema";
 
 export const RecipeIdSchema = IdSchema.brand<"RecipeId">();
 export type RecipeIdType = z.infer<typeof RecipeIdSchema>;
@@ -15,7 +17,7 @@ export const RecipeSelectSchema = selectSchemaFor(recipesTable).pick({
    instructionList: true,
    nutrition: true,
    visibility: true,
-}).brand<"Recipe">();
+}).brand<"RecipeSelect">();
 
 export const RecipeInsertSchema = insertSchemaFor(recipesTable).pick({
    ownerId: true,
@@ -25,13 +27,30 @@ export const RecipeInsertSchema = insertSchemaFor(recipesTable).pick({
    instructionList: true,
    nutrition: true,
    visibility: true,
-}).brand<"RecipeInsert">();
+}).brand<"RecipeInsert">().extend({
+   ingredientList: RecipeIngredientSelectSchema.array()
+});
+export type RecipeDraft = z.input<typeof RecipeInsertSchema>;
 
 export const RecipeUpdateSchema = updateSchemaFor(recipesTable).pick({
+   id: true,
    title: true,
    description: true,
    imageReferenceId: true,
    instructionList: true,
    nutrition: true,
    visibility: true,
-}).partial().brand<"RecipeUpdate">();
+}).extend({
+   ingredientList: RecipeIngredientInsertSchema.array()
+}).partial().required({ 
+   id: true 
+}).brand<"RecipeUpdate">();
+export type RecipeSegment = z.input<typeof RecipeUpdateSchema>;
+
+export const RecipeResolvedSchema = RecipeSelectSchema.omit({
+   imageReferenceId: true
+}).extend({
+   imageReference: ImageReferenceSelectSchema.optional(),
+   ingredientList: RecipeIngredientSelectSchema.array()
+}).brand<"RecipeResolved">();
+export type RecipeType = z.infer<typeof RecipeResolvedSchema>;

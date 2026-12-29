@@ -23,3 +23,6 @@ export { EmailsTableGateway as EmailTable } from "./users/email.gateway";
 export { PasswordsTableGateway as PasswordsTable } from "./users/password.gateway";
 export { UsersTableGateway as UsersTable } from "./users/users.gateway";
 export * from "./users/users.schema";
+
+export * from './nested/nutrition';
+export * from './nested/portion';

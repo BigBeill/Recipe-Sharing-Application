@@ -11,9 +11,11 @@ export const RefreshTokenSelectSchema = selectSchemaFor(refreshTokensTable).pick
    ownerId: true,
    expiresAt: true,
 }).brand<"RefreshToken">();
+export type RefreshTokenType = z.infer<typeof RefreshTokenSelectSchema>;
 
 export const RefreshTokenInsertSchema = insertSchemaFor(refreshTokensTable).pick({
    ownerId: true,
    tokenHash: true,
    expiresAt: true,
 }).brand<"RefreshTokenInsert">();
+export type RefreshTokenDraft = z.infer<typeof RefreshTokenInsertSchema>;
