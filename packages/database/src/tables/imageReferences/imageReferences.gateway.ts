@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { imageReferencesTable } from "./imageReferences.table";
 import { ImageReferenceInsertSchema, ImageReferenceSelectSchema, ImageReferenceUpdateSchema } from "./imageReferences.schema";
-import { AccessRule, IncomingDataRule, InsertDefaultValuesRule, TableGatewayDynamic } from "../../tableGateway";
+import { AccessRule, InsertDefaultValuesRule, TableGatewayDynamic } from "../../tableGateway";
 
 export class ImageReferencesTableGateway extends TableGatewayDynamic<
    typeof imageReferencesTable,

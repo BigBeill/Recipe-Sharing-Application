@@ -21,9 +21,6 @@ export const ImageReferenceInsertSchema = insertSchemaFor(imageReferencesTable).
 export type ImageReferenceDraft = z.input<typeof ImageReferenceInsertSchema>;
 
 export const ImageReferenceUpdateSchema = updateSchemaFor(imageReferencesTable).pick({
-   id: true,
    status: true,
-}).partial().required({
-   id: true
-}).brand<"ImageReferenceUpdate">();
+}).partial().brand<"ImageReferenceUpdate">();
 export type ImageUpdateSegment = z.input<typeof ImageReferenceUpdateSchema>;

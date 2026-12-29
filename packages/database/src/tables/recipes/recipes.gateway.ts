@@ -13,15 +13,6 @@ export class RecipesTableGateway extends TableGatewayDynamic<
 > {
    protected readonly table = recipesTable;
 
-   private readonly imageReferenceTable;
-   private readonly recipeIngredientsTable;
-
-   constructor(authenticationObject: AuthenticationType) {
-      super(authenticationObject);
-      this.imageReferenceTable = new ImageReferencesTableGateway(authenticationObject);
-      this.recipeIngredientsTable = new RecipeIngredientsTableGateway(authenticationObject);
-   }
-
    protected readonly readAccessRule: AccessRule = async () => {
       const friendsIdList = await this.getFriendIdList();
       return or(
