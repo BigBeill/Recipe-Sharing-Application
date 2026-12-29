@@ -1,7 +1,7 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 import { recipesTable } from "./recipes.table";
-import { RecipeInsertSchema, RecipeResolvedSchema, RecipeSelectSchema, RecipeUpdateSchema } from "./recipes.schema";
-import { AccessRule, AuthenticationType, IncomingDataRule, OutgoingDataRule, TableGatewayDynamic } from "../../tableGateway";
+import { RecipeInsertSchema, RecipeSelectSchema, RecipeUpdateSchema } from "./recipes.schema";
+import { AccessRule, AuthenticationType, InsertDefaultValuesRule, TableGatewayDynamic } from "../../tableGateway";
 import { RecipeIngredientsTableGateway } from "../recipeIngredients/recipeIngredients.gateway";
 import { ImageReferencesTableGateway } from "../imageReferences/imageReferences.gateway";
 
@@ -9,8 +9,7 @@ export class RecipesTableGateway extends TableGatewayDynamic<
    typeof recipesTable,
    typeof RecipeSelectSchema,
    typeof RecipeInsertSchema,
-   typeof RecipeUpdateSchema,
-   typeof RecipeResolvedSchema
+   typeof RecipeUpdateSchema
 > {
    protected readonly table = recipesTable;
 
@@ -43,42 +42,9 @@ export class RecipesTableGateway extends TableGatewayDynamic<
    protected readonly selectSchema = RecipeSelectSchema;
    protected readonly insertSchema = RecipeInsertSchema;
    protected readonly updateSchema = RecipeUpdateSchema;
-   override readonly resolvedSchema = RecipeResolvedSchema;
 
-   protected readonly selectMiddleware: OutgoingDataRule<typeof RecipeSelectSchema, typeof RecipeResolvedSchema> = async (recordList) => {
-      return Promise.all(recordList.map(async (record) => { 
-         return {
-            ...record,
-            imageReferenceId: undefined,
-            imageReference: (record.imageReferenceId ? await this.imageReferenceTable.get(record.imageReferenceId) : undefined),
-            ingredientList: (await this.recipeIngredientsTable.find({ where: (table, { eq }) => { return eq(table.recipeId, record.id); } }))
-         }
-      }));
-   }
-   protected readonly insertMiddleware: IncomingDataRule<typeof recipesTable, typeof RecipeInsertSchema> = async (incomingObject) => {
+   protected readonly insertDefaultValues: InsertDefaultValuesRule<typeof recipesTable> = () => {
       if (!this.clientId) { throw new Error("Not signed in"); }
-      else {
-         incomingObject.ingredientList.map((ingredient) => { this.recipeIngredientsTable.insert(ingredient); });
-         return {
-            ...incomingObject,
-            ownerId: this.clientId
-         }
-      }
-   }
-   protected readonly updateMiddleware: IncomingDataRule<typeof recipesTable, typeof RecipeUpdateSchema> = async (incomingObject) => {
-      if (!this.clientId) { throw new Error('Not signed in'); }
-      else {
-         if (incomingObject.ingredientList) {
-            this.recipeIngredientsTable.deleteMany({ 
-               where: (table, {eq}) => {
-                  return eq(table.recipeId, incomingObject.id);
-               }
-            })
-      }
-         return {
-            ...incomingObject,
-            ownerId: this.clientId
-         } 
-      }
+      else { return { ownerId: this.clientId } }
    }
 }

@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm"
 import { usersTable } from "./users.table"
 import { EmailSelectSchema, EmailUpdateSchema } from "./users.schema";
-import { IncomingDataRule, OutgoingDataRule, TableGatewayDynamic } from "../../tableGateway";
+import { TableGatewayDynamic } from "../../tableGateway";
 
 //! Nothing here should ever reach the client, any repo setup to use this must be protected for authentication use only
 //! DLP should be setup to prevent any objects branded as "email" do not get sent to client
@@ -21,11 +21,5 @@ export class EmailsTableGateway extends TableGatewayDynamic<
    protected readonly insertSchema = undefined;
    protected readonly updateSchema = EmailUpdateSchema;
 
-   protected readonly selectMiddleware: OutgoingDataRule<typeof EmailSelectSchema, typeof EmailSelectSchema> =  async (outgoingObject) => { 
-      return outgoingObject;
-   }
-   protected readonly insertMiddleware = undefined;
-   protected readonly updateMiddleware: IncomingDataRule<typeof usersTable, typeof EmailUpdateSchema> = async (incomingObject) => {
-      return incomingObject;
-   }
+   protected readonly insertDefaultValues = undefined
 }

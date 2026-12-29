@@ -18,6 +18,7 @@ export const RecipeSelectSchema = selectSchemaFor(recipesTable).pick({
    nutrition: true,
    visibility: true,
 }).brand<"RecipeSelect">();
+export type RecipeType = z.infer<typeof RecipeSelectSchema>;
 
 export const RecipeInsertSchema = insertSchemaFor(recipesTable).pick({
    ownerId: true,
@@ -42,15 +43,5 @@ export const RecipeUpdateSchema = updateSchemaFor(recipesTable).pick({
    visibility: true,
 }).extend({
    ingredientList: RecipeIngredientInsertSchema.array()
-}).partial().required({ 
-   id: true 
-}).brand<"RecipeUpdate">();
+}).partial().brand<"RecipeUpdate">();
 export type RecipeSegment = z.input<typeof RecipeUpdateSchema>;
-
-export const RecipeResolvedSchema = RecipeSelectSchema.omit({
-   imageReferenceId: true
-}).extend({
-   imageReference: ImageReferenceSelectSchema.optional(),
-   ingredientList: RecipeIngredientSelectSchema.array()
-}).brand<"RecipeResolved">();
-export type RecipeType = z.infer<typeof RecipeResolvedSchema>;

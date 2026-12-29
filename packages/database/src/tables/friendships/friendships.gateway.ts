@@ -1,7 +1,7 @@
 import { eq, or, sql } from "drizzle-orm";
 import { friendshipsTable } from "./friendships.table";
 import { FriendshipInsertSchema, FriendshipSelectSchema } from "./friendships.schema";
-import { AccessRule, IncomingDataRule, OutgoingDataRule, TableGatewayDynamic } from "../../tableGateway";
+import { AccessRule, TableGatewayDynamic } from "../../tableGateway";
 
 
 export class FriendshipsTableGateway extends TableGatewayDynamic<
@@ -28,12 +28,5 @@ export class FriendshipsTableGateway extends TableGatewayDynamic<
    protected readonly insertSchema = FriendshipInsertSchema;
    protected readonly updateSchema = undefined;
 
-   protected readonly selectMiddleware: OutgoingDataRule<typeof FriendshipSelectSchema, typeof FriendshipSelectSchema> = async (outgoingObject) => {
-      return outgoingObject;
-   }
-   protected readonly insertMiddleware: IncomingDataRule<typeof friendshipsTable, typeof FriendshipInsertSchema> = async (outgoingObject) => {
-      if (!this.clientId) { throw new Error("Not signed in"); }
-      else { return outgoingObject; }
-   }
-   protected readonly updateMiddleware = undefined;
+   protected readonly insertDefaultValues: undefined
 }

@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { usersTable } from "./users.table";
 import { UserInsertSchema, UserSelectSchema, UserUpdateSchema } from "./users.schema";
-import { AccessRule, IncomingDataRule, OutgoingDataRule, TableGatewayDynamic } from "../../tableGateway";
+import { AccessRule, TableGatewayDynamic } from "../../tableGateway";
 
 export class UsersTableGateway extends TableGatewayDynamic<
    typeof usersTable,
@@ -22,13 +22,5 @@ export class UsersTableGateway extends TableGatewayDynamic<
    protected readonly insertSchema = UserInsertSchema;
    protected readonly updateSchema = UserUpdateSchema;
 
-   protected readonly selectMiddleware: OutgoingDataRule<typeof UserSelectSchema, typeof UserSelectSchema> = async (outgoingObject) => {
-      return outgoingObject;
-   }
-   protected readonly insertMiddleware: IncomingDataRule<typeof usersTable, typeof UserInsertSchema> = async (incomingObject) => {
-      return incomingObject;
-   }
-   protected readonly updateMiddleware: IncomingDataRule<typeof usersTable, typeof UserUpdateSchema> = async (incomingObject) => {
-      return incomingObject;
-   }
+   protected readonly insertDefaultValues = undefined
 }

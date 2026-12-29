@@ -20,27 +20,18 @@ export const UserInsertSchema = insertSchemaFor(usersTable).pick({
 }).brand<"UserInsert">();
 
 export const UserUpdateSchema = updateSchemaFor(usersTable).pick({
-   id: true,
    name: true,
    email: true,
    bio: true,
    imageReferenceId: true,
-}).partial().required({
-   id: true,
-}).brand<"UserUpdate">();
+}).partial().brand<"UserUpdate">();
 
 export const PasswordUpdateSchema = updateSchemaFor(usersTable).pick({
-   id: true,
    passwordHash: true,
-}).partial().required({
-   id: true,
 }).brand<"PasswordHashUpdate">();
 
 export const EmailUpdateSchema = updateSchemaFor(usersTable).pick({
-   id: true,
    email: true,
-}).brand<"EmailUpdate">().required({
-   id: true,
 }).brand<"emailUpdate">();
 
 //! Schemas that return PII (never return to the frontend)

@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { imageReferencesTable } from "./imageReferences.table";
 import { ImageReferenceInsertSchema, ImageReferenceSelectSchema, ImageReferenceUpdateSchema } from "./imageReferences.schema";
-import { AccessRule, IncomingDataRule, TableGatewayDynamic } from "../../tableGateway";
+import { AccessRule, IncomingDataRule, InsertDefaultValuesRule, TableGatewayDynamic } from "../../tableGateway";
 
 export class ImageReferencesTableGateway extends TableGatewayDynamic<
    typeof imageReferencesTable,
@@ -21,11 +21,9 @@ export class ImageReferencesTableGateway extends TableGatewayDynamic<
    protected readonly selectSchema = ImageReferenceSelectSchema;
    protected readonly insertSchema = ImageReferenceInsertSchema;
    protected readonly updateSchema = ImageReferenceUpdateSchema;
-   protected readonly resolvedSchema = ImageReferenceSelectSchema;
 
-   protected readonly selectMiddleware = undefined;
-   protected readonly insertMiddleware: IncomingDataRule<typeof imageReferencesTable, typeof ImageReferenceInsertSchema> = async (incomingSchema) => {
+   protected readonly insertDefaultValues: InsertDefaultValuesRule<typeof imageReferencesTable> = () => {
+      if (!this.clientId) { throw new Error("Not signed in"); }
       return { ownerId: this.clientId }
    }
-   protected readonly updateMiddleware = undefined;
 }

@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { refreshTokensTable } from "./refreshTokens.table";
 import { RefreshTokenInsertSchema, RefreshTokenSelectSchema } from "./refreshTokens.schema";
-import { IncomingDataRule, OutgoingDataRule, TableGatewayDynamic } from "../../tableGateway";
+import { TableGatewayDynamic } from "../../tableGateway";
 
 export class RefreshTokensTableGateway extends TableGatewayDynamic<
    typeof refreshTokensTable,
@@ -19,11 +19,5 @@ export class RefreshTokensTableGateway extends TableGatewayDynamic<
    protected readonly insertSchema = RefreshTokenInsertSchema;
    protected readonly updateSchema = undefined;
 
-   protected readonly selectMiddleware: OutgoingDataRule<typeof RefreshTokenSelectSchema, typeof RefreshTokenSelectSchema> = async (outgoingObject) => { 
-      return outgoingObject;
-   }
-   protected readonly insertMiddleware: IncomingDataRule<typeof refreshTokensTable, typeof RefreshTokenInsertSchema> = async (incomingObject) => { 
-      return incomingObject;
-   }
-   protected readonly updateMiddleware = undefined;
+   protected readonly insertDefaultValues = undefined;
 }
