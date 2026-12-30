@@ -59,6 +59,10 @@
         "drizzle-kit": "^0.31.11",
       },
     },
+    "packages/storage": {
+      "name": "@recipe-sharing-application/storage",
+      "version": "0.0.0",
+    },
   },
   "catalog": {
     "@types/pg": "^8.23.1",
@@ -321,6 +325,8 @@
     "@recipe-sharing-application/backend": ["@recipe-sharing-application/backend@workspace:apps/backend"],
 
     "@recipe-sharing-application/database": ["@recipe-sharing-application/database@workspace:packages/database"],
+
+    "@recipe-sharing-application/storage": ["@recipe-sharing-application/storage@workspace:packages/storage"],
 
     "@rtsao/scc": ["@rtsao/scc@1.1.0", "", {}, "sha512-zt6OdqaDoOnJ1ZYsCYGt9YmWzDXl4vQdKTyJev62gFhRGKdx7mcT54V9KIjg+d2wi9EXsPvAPKe7i7WjfVWB8g=="],
 

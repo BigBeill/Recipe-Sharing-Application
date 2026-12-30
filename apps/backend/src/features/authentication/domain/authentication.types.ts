@@ -1,4 +1,3 @@
-import { UserIdSchema } from "@recipe-sharing-application/database";
 import { EmailSelectSchema, PasswordResetTokenInsertSchema, PasswordResetTokenSelectSchema, PasswordSelectSchema, RefreshTokenInsertSchema, RefreshTokenSelectSchema } from "@recipe-sharing-application/database/validation";
 import z from "zod";
 

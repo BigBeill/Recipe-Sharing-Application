@@ -2,7 +2,7 @@ import { escapeRegex } from "../../../common/utils/filter";
 import { Protected } from "../../authorization/decorators/Protected";
 import { AppErrorNotFound } from "../../../global/departingData/errorClasses";
 import type { RecipeDraft, RecipeType } from "../domain/recipes.types";
-import { RecipesTable, UserIdType } from "@recipe-sharing-application/database/tables";
+import { RecipeIdType, RecipeIngredientsTable, RecipesTable, UserIdType } from "@recipe-sharing-application/database/tables";
 import { ProtectedRepository } from "../../authorization/decorators/ProtectedRepository";
 
 
@@ -23,7 +23,8 @@ interface SearchParams {
 
 export class RecipesRepository extends ProtectedRepository {
 
-   private readonly recipesTable = new RecipesTable(this.accessInformation);
+   private readonly recipesTable = new RecipesTable(this.authenticationInformation);
+   private readonly recipeIngredientsTable = new RecipeIngredientsTable(this.authenticationInformation);
 
 
 
@@ -36,7 +37,7 @@ export class RecipesRepository extends ProtectedRepository {
 
 
    @Protected
-   async delete(recipeId: Types.ObjectId): Promise<RecordRecipe> {
+   async delete(recipeId: RecipeIdType): Promise<RecipeDraft> {
       return ModelRecipe.findOneAndDelete({ 
          _id: recipeId, 
          ownerId: this.authorization.requireClientId(),

@@ -3,10 +3,10 @@ import type { AuthorizationService } from "../authorization.service";
 
 export abstract class ProtectedRepository {
    protected readonly authorization: AuthorizationService;
-   protected readonly accessInformation: { clientId?: UserIdType, getFriendsIdList?: () => Promise<UserIdType[]> };
+   protected readonly authenticationInformation: { clientId?: UserIdType, getFriendsIdList?: () => Promise<UserIdType[]> };
 
    constructor({ authorizationService }: { authorizationService: AuthorizationService }) {
       this.authorization = authorizationService;
-      this.accessInformation = { clientId: this.authorization.clientId,  getFriendsIdList: this.authorization.getFriendIdList}
+      this.authenticationInformation = { clientId: this.authorization.clientId,  getFriendsIdList: this.authorization.getFriendIdList}
    }
 }
